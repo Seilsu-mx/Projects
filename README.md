@@ -53,7 +53,7 @@ Emails are **mocked**: verification and reset links are printed to the server co
 | Marketing site, all routes | ✅ Real |
 | Auth: sign-up, email verification, sign-in, reset, sessions, RBAC route guards | ✅ Real (Postgres + Auth.js) |
 | Contact form | ✅ Real (stored in `ContactSubmission`; email mocked) |
-| Pricing values | ⚠️ **Sample** catalog — `src/config/pricing.ts`, flagged in UI |
+| Pricing values | ✅ Approved by the LAND IT. team (`src/config/pricing.ts`); admin editing in Phase 3 |
 | Customer app & admin screens | ⚠️ UI foundation rendering **sample data** (`src/lib/sample-data`), labeled on every screen |
 | Email, storage, payments, KYC, e-signature | 🧪 Mocked adapters (`src/lib/integrations`) |
 | Government procedures | ❌ No integration — tracked manually with documentary evidence (by design) |

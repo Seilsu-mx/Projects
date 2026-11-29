@@ -1,7 +1,7 @@
 import type { CurrencyCode } from "./markets/types";
 
 /**
- * Pricing catalog — DEVELOPMENT SAMPLE.
+ * Pricing catalog (Mexico).
  *
  * Prices are NOT hardcoded into UI components. Pages read from a catalog
  * (this file today; the PricingPackage / PriceComponent tables managed from
@@ -24,6 +24,8 @@ export type PricingPackage = {
   summary: string;
   serviceFee: Money;
   includes: string[];
+  /** Shown with an asterisk next to the price. */
+  footnote?: string;
   featured?: boolean;
 };
 
@@ -39,7 +41,7 @@ export type ThirdPartyEstimate = {
 };
 
 export const pricingCatalog = {
-  isSample: true,
+  isSample: false, // prices approved by the LAND IT. team on 2026-11-29
   marketCode: "MX",
   packages: [
     {
@@ -47,6 +49,7 @@ export const pricingCatalog = {
       name: "Basic",
       summary: "Company incorporation, coordinated end to end.",
       serviceFee: { MXN: 2490000, USD: 139000 },
+      footnote: "Notarial fees for the incorporation deed are paid separately and typically range from $20,000 to $25,000 MXN.",
       includes: [
         "Guided onboarding and KYC",
         "Name authorization request",
@@ -87,7 +90,7 @@ export const pricingCatalog = {
     },
   ] satisfies PricingPackage[],
   thirdParty: [
-    { kind: "notarial_fee", label: "Notarial fees", description: "Charged by the notary or public broker for the incorporation deed.", low: { MXN: 1500000, USD: 85000 }, high: { MXN: 3000000, USD: 170000 }, per: "case", billedAtCost: true },
+    { kind: "notarial_fee", label: "Notarial fees", description: "Charged by the notary or public broker for the incorporation deed.", low: { MXN: 2000000, USD: 112000 }, high: { MXN: 2500000, USD: 140000 }, per: "case", billedAtCost: true },
     { kind: "government_fee", label: "Government fees", description: "Registry and filing duties paid to authorities.", low: { MXN: 250000, USD: 14000 }, high: { MXN: 600000, USD: 34000 }, per: "case", billedAtCost: true },
     { kind: "translation", label: "Certified translations", description: "Required for documents not issued in Spanish.", low: { MXN: 120000, USD: 7000 }, high: { MXN: 250000, USD: 14000 }, per: "document", billedAtCost: true },
     { kind: "apostille", label: "Apostille", description: "Obtained in the country that issued the document; cost varies by country.", low: { MXN: 50000, USD: 3000 }, high: { MXN: 300000, USD: 17000 }, per: "document", billedAtCost: true },
