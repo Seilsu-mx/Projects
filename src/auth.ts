@@ -31,7 +31,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         if (!user.emailVerified) throw new EmailNotVerified();
         await db.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });
         await audit({ actorId: user.id, action: "auth.sign_in", entityType: "User", entityId: user.id });
-        return { id: user.id, email: user.email, name: user.name, role: user.role };
+        return { id: user.id, email: user.email, name: user.name, role: user.role, sessionVersion: user.sessionVersion };
       },
     }),
   ],

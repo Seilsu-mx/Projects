@@ -4,10 +4,25 @@ import * as React from "react";
 import { Check, ChevronDown, CircleDashed, Clock, FileText, Loader2, Pause, X } from "lucide-react";
 import { ActorTag, ModeTag } from "@/components/workflow/labels";
 import { StageStatusBadge } from "@/components/workflow/status";
-import type { sampleCase } from "@/lib/sample-data";
+import type { StageStatus } from "@/lib/sample-data";
+import type { StepActor, StepMode } from "@/config/markets/types";
 import { cn, formatDate } from "@/lib/utils";
 
-type Stage = (typeof sampleCase)["stages"][number];
+export type TrackerStage = {
+  key: string;
+  order: number;
+  title: string;
+  description: string;
+  actor: StepActor;
+  mode: StepMode;
+  requiredDocuments: string[];
+  indicativeTimeline: string;
+  requiresEvidence: boolean;
+  status: StageStatus;
+  lastUpdate: string | null;
+  nextAction: string | null;
+};
+type Stage = TrackerStage;
 
 function Dot({ status }: { status: Stage["status"] }) {
   if (status === "COMPLETED") return <span className="grid size-7 place-items-center rounded-full bg-ink text-white"><Check className="size-3.5" strokeWidth={3} /></span>;

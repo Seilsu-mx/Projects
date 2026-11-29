@@ -6,76 +6,43 @@ import { Button } from "@/components/ui/button";
 import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field } from "@/components/ui/label";
 import { Input, Select, Textarea } from "@/components/ui/input";
+import { useRouter } from "next/navigation";
 import type { MarketDefinition } from "@/config/markets/types";
+import { isForeign, reviewFlagsFor, validateCompany, type CompanyDraft, type Holder } from "@/lib/domain/company-rules";
+import { saveCompany } from "@/server/actions/customer";
+import { FormAlert } from "@/components/ui/form-bits";
 import { cn } from "@/lib/utils";
 
-type Holder = { id: string; kind: "INDIVIDUAL" | "CORPORATE"; name: string; country: string; pct: number };
-type State = {
-  entity: string;
-  holders: Holder[];
-  capital: string;
-  currency: "MXN" | "USD";
-  admin: "SOLE_ADMINISTRATOR" | "BOARD";
-  legalRep: string;
-  activity: string;
-  services: string[];
-};
-
-const STORAGE_KEY = "landit.companyBuilder.v1";
-const initial: State = {
-  entity: "",
-  holders: [{ id: "h1", kind: "INDIVIDUAL", name: "", country: "", pct: 100 }],
-  capital: "",
-  currency: "MXN",
-  admin: "SOLE_ADMINISTRATOR",
-  legalRep: "",
-  activity: "",
-  services: [],
-};
+type State = CompanyDraft;
 
 const services = ["Tax registration (RFC)", "e.firma appointment", "Banking assistance", "Accounting", "Registered address"];
 
-export function CompanyBuilder({ market }: { market: MarketDefinition }) {
+export function CompanyBuilder({ market, initial }: { market: MarketDefinition; initial: CompanyDraft }) {
+  const router = useRouter();
   const [s, setS] = React.useState<State>(initial);
   const [savedAt, setSavedAt] = React.useState<string | null>(null);
-  const [submitted, setSubmitted] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
+  const [pending, startTransition] = React.useTransition();
 
-  React.useEffect(() => {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) setS({ ...initial, ...JSON.parse(raw) });
-    } catch {}
-  }, []);
-
-  const save = () => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(s));
+  const persist = (submit: boolean) =>
+    startTransition(async () => {
+      setError(null);
+      const res = await saveCompany(s, submit);
+      if (!res.ok) return setError(res.message ?? "Something went wrong.");
+      if (res.idMap && Object.keys(res.idMap).length) {
+        const map = res.idMap;
+        setS((v) => ({ ...v, holders: v.holders.map((h) => ({ ...h, id: map[h.id] ?? h.id })), legalRep: map[v.legalRep] ?? v.legalRep }));
+      }
       setSavedAt(new Date().toLocaleTimeString());
-    } catch {}
-  };
+      if (submit) router.push("/app?submitted=1");
+    });
+  const save = () => persist(false);
 
-  const entity = market.entityTypes.find((e) => e.code === s.entity);
-  const total = s.holders.reduce((a, h) => a + (Number(h.pct) || 0), 0);
-  const foreign = s.holders.filter((h) => h.country && h.country.toLowerCase() !== "mexico");
+  const { issues, total, entity } = validateCompany(s, market);
+  const foreign = s.holders.filter((h) => isForeign(h.country, market));
   const corporate = s.holders.filter((h) => h.kind === "CORPORATE");
-
-  const issues: string[] = [];
-  if (!entity) issues.push("Select a company type.");
-  if (entity && s.holders.length < entity.minShareholders) issues.push(`${entity.shortName} requires at least ${entity.minShareholders} shareholders.`);
-  if (entity && !entity.allowsCorporateShareholders && corporate.length) issues.push(`${entity.shortName} does not allow corporate shareholders.`);
-  if (Math.abs(total - 100) > 0.001) issues.push(`Ownership must add up to 100% (currently ${total}%).`);
-  if (s.holders.some((h) => !h.name.trim())) issues.push("Name every shareholder.");
-  if (!s.capital) issues.push("Define the initial capital.");
-  if (!s.legalRep) issues.push("Identify the legal representative.");
-  if (s.activity.trim().length < 20) issues.push("Describe the business activity (at least 20 characters).");
-
-  const flags = [
-    foreign.length > 0 && "rnie_registration",
-    foreign.length > 0 && "apostille_required",
-    foreign.length > 0 && "certified_translation",
-    corporate.length > 0 && "foreign_corporate_shareholder",
-    corporate.length > 0 && "beneficial_ownership",
-  ].filter(Boolean) as string[];
+  const flags = reviewFlagsFor(s, market);
+  void foreign;
 
   const update = (patch: Partial<State>) => setS((v) => ({ ...v, ...patch }));
   const updateHolder = (id: string, patch: Partial<Holder>) => update({ holders: s.holders.map((h) => (h.id === id ? { ...h, ...patch } : h)) });
@@ -134,12 +101,12 @@ export function CompanyBuilder({ market }: { market: MarketDefinition }) {
                   <Input id={`c-${h.id}`} value={h.country} placeholder="e.g. Spain" onChange={(e) => updateHolder(h.id, { country: e.target.value })} />
                 </Field>
                 <Field label="%" htmlFor={`p-${h.id}`} required>
-                  <Input id={`p-${h.id}`} type="number" min={0} max={100} value={h.pct} onChange={(e) => updateHolder(h.id, { pct: Number(e.target.value) })} />
+                  <Input id={`p-${h.id}`} type="number" min={0} max={100} step="0.01" value={h.pct} onChange={(e) => updateHolder(h.id, { pct: Number(e.target.value) })} />
                 </Field>
                 <Button type="button" variant="ghost" size="icon" aria-label={`Remove shareholder ${i + 1}`} disabled={s.holders.length === 1} onClick={() => update({ holders: s.holders.filter((x) => x.id !== h.id) })}><Trash2 /></Button>
               </div>
             ))}
-            <Button type="button" variant="secondary" size="sm" onClick={() => update({ holders: [...s.holders, { id: crypto.randomUUID(), kind: "INDIVIDUAL", name: "", country: "", pct: 0 }] })}><Plus /> Add shareholder</Button>
+            <Button type="button" variant="secondary" size="sm" onClick={() => update({ holders: [...s.holders, { id: `new-${Date.now()}`, kind: "INDIVIDUAL", name: "", country: "", pct: 0 }] })}><Plus /> Add shareholder</Button>
           </CardBody>
         </Card>
 
@@ -220,13 +187,10 @@ export function CompanyBuilder({ market }: { market: MarketDefinition }) {
             ) : (
               <p className="flex items-center gap-1.5 text-[13px] text-green-700"><Check className="size-4" /> Ready for professional review</p>
             )}
-            {submitted ? (
-              <p className="rounded-md bg-mist px-3 py-2 text-[12.5px] text-ink-2">Submitted (mock). In Phase 2 this creates a review task for the Legal team.</p>
-            ) : (
-              <Button className="w-full" disabled={issues.length > 0} onClick={() => { save(); setSubmitted(true); }}>Submit for review</Button>
-            )}
-            <Button variant="secondary" className="w-full" onClick={save}>Save and continue later</Button>
-            {savedAt && <p className="text-center text-[12px] text-slate">Saved on this device at {savedAt}</p>}
+            {error && <FormAlert>{error}</FormAlert>}
+            <Button className="w-full" disabled={issues.length > 0 || pending} onClick={() => persist(true)}>{pending ? "Saving…" : "Submit for professional review"}</Button>
+            <Button variant="secondary" className="w-full" disabled={pending} onClick={save}>Save and continue later</Button>
+            {savedAt && <p className="text-center text-[12px] text-slate">Saved at {savedAt}</p>}
             <p className="text-[11.5px] leading-snug text-slate">We don’t recommend a structure automatically. An authorized professional validates the final structure.</p>
           </CardBody>
         </Card>
