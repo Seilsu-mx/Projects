@@ -527,3 +527,13 @@ model AuditLog {
   @@index([entityType, entityId])
   @@index([actorId, createdAt])
 }
+
+// MOCK storage backend for hosted previews (serverless disks are per-instance and
+// ephemeral). Holds private document bytes; served only via signed URLs.
+// Replaced by the S3 adapter before launch.
+model StoredObject {
+  key       String   @id
+  data      Bytes
+  size      Int
+  createdAt DateTime @default(now())
+}

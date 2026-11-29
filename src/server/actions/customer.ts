@@ -23,7 +23,7 @@ async function customerUser() {
 
 /* ───────────── Onboarding ───────────── */
 
-export async function saveOnboardingDraft(input: { step: number; data: Record<string, string> }): Promise<Result> {
+async function saveOnboardingDraftImpl(input: { step: number; data: Record<string, string> }): Promise<Result> {
   const user = await customerUser();
   if (!user) return { ok: false, message: "Your session has ended. Please sign in again." };
   const parsed = onboardingDraftSchema.safeParse(input);
@@ -37,7 +37,7 @@ export async function saveOnboardingDraft(input: { step: number; data: Record<st
   return { ok: true };
 }
 
-export async function completeOnboarding(data: Record<string, string>): Promise<Result> {
+async function completeOnboardingImpl(data: Record<string, string>): Promise<Result> {
   const user = await customerUser();
   if (!user) return { ok: false, message: "Your session has ended. Please sign in again." };
   const parsed = onboardingFinalSchema.safeParse(data);
@@ -95,7 +95,7 @@ export async function completeOnboarding(data: Record<string, string>): Promise<
 
 /* ───────────── Company builder ───────────── */
 
-export async function saveCompany(input: CompanyDraft, submit: boolean): Promise<Result & { reference?: string; idMap?: Record<string, string> }> {
+async function saveCompanyImpl(input: CompanyDraft, submit: boolean): Promise<Result & { reference?: string; idMap?: Record<string, string> }> {
   const user = await customerUser();
   if (!user) return { ok: false, message: "Your session has ended. Please sign in again." };
   if (!rateLimit(`company:${user.id}`, 60, 60_000).ok) return { ok: false, message: "Too many saves. Wait a moment." };
@@ -206,7 +206,7 @@ const ALLOWED: Record<string, number[]> = {
 };
 const MAX_BYTES = 10 * 1024 * 1024;
 
-export async function uploadDocument(_: Result, formData: FormData): Promise<Result> {
+async function uploadDocumentImpl(_: Result, formData: FormData): Promise<Result> {
   const user = await customerUser();
   if (!user) return { ok: false, message: "Your session has ended. Please sign in again." };
   if (!rateLimit(`upload:${user.id}`, 30, 10 * 60_000).ok) return { ok: false, message: "Too many uploads. Try again in a few minutes." };
@@ -253,4 +253,30 @@ export async function uploadDocument(_: Result, formData: FormData): Promise<Res
   revalidatePath("/app/documents");
   revalidatePath("/app");
   return { ok: true, message: "Uploaded. Your case team will review it." };
+}
+
+/* ───────────── Error boundary for actions ─────────────
+ * An unexpected failure (database, storage) must not crash the page. Log it with
+ * context for the server logs and return a friendly message with a short code. */
+
+function failure(scope: string, err: unknown): Result {
+  const code = (err as { code?: string })?.code ?? (err as Error)?.name ?? "UNKNOWN";
+  console.error(`[action:${scope}] failed (${code})`, err);
+  return { ok: false, message: `We couldn’t save this right now. Please try again in a moment. (Error ${code})` };
+}
+
+export async function saveOnboardingDraft(input: { step: number; data: Record<string, string> }): Promise<Result> {
+  try { return await saveOnboardingDraftImpl(input); } catch (err) { return failure("saveOnboardingDraft", err); }
+}
+
+export async function completeOnboarding(data: Record<string, string>): Promise<Result> {
+  try { return await completeOnboardingImpl(data); } catch (err) { return failure("completeOnboarding", err); }
+}
+
+export async function saveCompany(input: CompanyDraft, submit: boolean): Promise<Result & { reference?: string; idMap?: Record<string, string> }> {
+  try { return await saveCompanyImpl(input, submit); } catch (err) { return failure("saveCompany", err); }
+}
+
+export async function uploadDocument(prev: Result, formData: FormData): Promise<Result> {
+  try { return await uploadDocumentImpl(prev, formData); } catch (err) { return failure("uploadDocument", err); }
 }
