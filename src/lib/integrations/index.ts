@@ -1,5 +1,6 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
+import { putObject, signedDownloadUrl } from "./local-storage";
 import type { EmailProvider, ESignatureProvider, KycProvider, PaymentsProvider, StorageProvider } from "./types";
 
 /* ───────────────────────── MOCK implementations ─────────────────────────
@@ -20,11 +21,14 @@ const mockEmail: EmailProvider = {
 
 const mockStorage: StorageProvider = {
   mode: "mock",
-  async createUploadUrl({ key }) {
-    return { url: `/api/mock-storage/upload?key=${encodeURIComponent(key)}`, expiresAt: new Date(Date.now() + 5 * 60_000) };
+  async put({ key, body }) {
+    await putObject(key, body);
+  },
+  async createUploadUrl() {
+    throw new Error("Direct uploads are not available with mock storage; upload through the app.");
   },
   async createDownloadUrl({ key, expiresInSeconds = 300 }) {
-    return { url: `/api/mock-storage/view?key=${encodeURIComponent(key)}`, expiresAt: new Date(Date.now() + expiresInSeconds * 1000) };
+    return signedDownloadUrl(key, expiresInSeconds);
   },
 };
 

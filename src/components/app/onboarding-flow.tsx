@@ -7,6 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardBody } from "@/components/ui/card";
 import { Field } from "@/components/ui/label";
 import { Input, Select } from "@/components/ui/input";
+import { FormAlert } from "@/components/ui/form-bits";
+import { completeOnboarding, saveOnboardingDraft } from "@/server/actions/customer";
 import { cn } from "@/lib/utils";
 
 type FieldDef = { name: string; label: string; required?: boolean; type?: string; hint?: string; options?: string[]; full?: boolean };
@@ -42,32 +44,21 @@ const steps: { key: string; title: string; description: string; fields: FieldDef
   },
 ];
 
-const KEY = "landit.onboarding.v1";
-
-export function OnboardingFlow() {
-  const [step, setStep] = React.useState(0);
-  const [data, setData] = React.useState<Record<string, string>>({});
+export function OnboardingFlow({ initialStep = 0, initialData = {} }: { initialStep?: number; initialData?: Record<string, string> }) {
+  const [step, setStep] = React.useState(Math.min(initialStep, steps.length));
+  const [data, setData] = React.useState<Record<string, string>>({ market: "Mexico", ...initialData });
   const [errors, setErrors] = React.useState<Record<string, string>>({});
   const [saved, setSaved] = React.useState(false);
+  const [message, setMessage] = React.useState<string | null>(null);
+  const [pending, startTransition] = React.useTransition();
 
-  React.useEffect(() => {
-    try {
-      const raw = localStorage.getItem(KEY);
-      if (raw) {
-        const v = JSON.parse(raw);
-        setData(v.data ?? {});
-        setStep(Math.min(v.step ?? 0, steps.length));
-      }
-    } catch {}
-  }, []);
-
-  const persist = (nextStep = step) => {
-    try {
-      localStorage.setItem(KEY, JSON.stringify({ step: nextStep, data }));
+  const persist = (nextStep = step) =>
+    startTransition(async () => {
+      const res = await saveOnboardingDraft({ step: nextStep, data });
+      if (!res.ok) return setMessage(res.message ?? "Could not save.");
       setSaved(true);
       setTimeout(() => setSaved(false), 2000);
-    } catch {}
-  };
+    });
 
   const validate = () => {
     const e: Record<string, string> = {};
@@ -78,6 +69,22 @@ export function OnboardingFlow() {
 
   const next = () => {
     if (!validate()) return;
+    setMessage(null);
+    if (step === steps.length - 1) {
+      startTransition(async () => {
+        const res = await completeOnboarding(data);
+        if (!res.ok) {
+          setErrors(res.errors ?? {});
+          setMessage(res.message ?? "Please review your answers.");
+          const firstBad = steps.findIndex((s) => s.fields.some((f) => res.errors?.[f.name]));
+          if (firstBad >= 0) setStep(firstBad);
+          return;
+        }
+        setStep(steps.length);
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+      return;
+    }
     const n = step + 1;
     setStep(n);
     persist(n);
@@ -103,8 +110,8 @@ export function OnboardingFlow() {
         <Card>
           <CardBody className="py-10 text-center">
             <span className="mx-auto grid size-12 place-items-center rounded-full bg-ink text-accent"><Check className="size-5" strokeWidth={2.5} /></span>
-            <h2 className="mt-5 text-[22px] font-semibold tracking-[-0.025em]">Onboarding saved</h2>
-            <p className="mx-auto mt-2 max-w-md text-[14.5px] text-slate">Next, configure your company in the builder. Your answers are saved on this device; server persistence arrives in Phase 2.</p>
+            <h2 className="mt-5 text-[22px] font-semibold tracking-[-0.025em]">Onboarding complete</h2>
+            <p className="mx-auto mt-2 max-w-md text-[14.5px] text-slate">Your answers are saved to your account. Next, configure your company structure in the builder.</p>
             <div className="mt-6 flex justify-center gap-2">
               <Button variant="secondary" onClick={() => setStep(0)}>Edit answers</Button>
               <Button asChild><Link href="/app/company">Open company builder <ArrowRight /></Link></Button>
@@ -116,6 +123,7 @@ export function OnboardingFlow() {
           <CardBody className="p-6 md:p-8">
             <h2 className="text-[20px] font-semibold tracking-[-0.025em]">{steps[step].title}</h2>
             <p className="mt-1 text-[14px] text-slate">{steps[step].description} Fields marked <span className="text-danger">*</span> are required.</p>
+            {message && <div className="mt-4"><FormAlert>{message}</FormAlert></div>}
             <div className="mt-7 grid gap-5 sm:grid-cols-2">
               {steps[step].fields.map((f) => (
                 <Field key={f.name} label={f.label} htmlFor={f.name} required={f.required} optional={!f.required} hint={f.hint} error={errors[f.name]} className={f.full ? "sm:col-span-2" : ""}>
@@ -135,7 +143,7 @@ export function OnboardingFlow() {
                 {step > 0 && <Button variant="ghost" onClick={() => setStep(step - 1)}><ArrowLeft /> Back</Button>}
                 <button type="button" onClick={() => persist()} className="text-[13px] text-slate hover:text-ink">{saved ? "Saved ✓" : "Save and continue later"}</button>
               </div>
-              <Button onClick={next}>{step === steps.length - 1 ? "Finish" : "Continue"} <ArrowRight /></Button>
+              <Button onClick={next} disabled={pending}>{pending ? "Saving…" : step === steps.length - 1 ? "Finish" : "Continue"} <ArrowRight /></Button>
             </div>
           </CardBody>
         </Card>

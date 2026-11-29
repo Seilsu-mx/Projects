@@ -34,6 +34,8 @@ model User {
   locale        String    @default("en")
   disabledAt    DateTime?
   lastLoginAt   DateTime?
+  /// Bumped on password change / role change / "sign out everywhere" to revoke JWT sessions.
+  sessionVersion Int      @default(0)
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 
@@ -187,6 +189,8 @@ model Company {
   initialCapitalMinor  BigInt?
   capitalCurrency      String?
   administration       String? // SOLE_ADMINISTRATOR | BOARD
+  localLegalRep        Boolean  @default(false) // legal representative coordinated by LAND IT. instead of a shareholder
+  additionalServices   String[]
   rfc                  String?
   status               String   @default("DRAFT")
   createdAt            DateTime @default(now())
@@ -319,6 +323,8 @@ model Document {
   status          DocumentStatus @default(PENDING)
   /// Private object-storage key. Never a public URL; served via signed, expiring URLs only.
   storageKey      String?
+  originalName    String?
+  required        Boolean        @default(false)
   mimeType        String?
   sizeBytes       Int?
   sha256          String?

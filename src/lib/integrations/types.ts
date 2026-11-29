@@ -12,6 +12,8 @@ export interface EmailProvider {
 
 export interface StorageProvider {
   readonly mode: IntegrationMode;
+  /** Server-side write (used for validated uploads that pass through the app). */
+  put(input: { key: string; body: Buffer; contentType: string }): Promise<void>;
   /** Returns a short-lived signed URL for a direct upload. Keys are private. */
   createUploadUrl(input: { key: string; contentType: string; maxBytes: number }): Promise<{ url: string; expiresAt: Date }>;
   /** Returns a short-lived signed URL for viewing. Never a public URL. */
