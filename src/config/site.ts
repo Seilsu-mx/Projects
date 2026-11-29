@@ -2,12 +2,18 @@
  * Global site configuration. Values marked TODO are placeholders that the
  * LAND IT. team must replace before launch — they are intentionally not real.
  */
+// Absolute base URL for links in emails and metadata. On Vercel, fall back to the
+// project's production domain (or this deployment's URL) until a custom domain
+// is set in NEXT_PUBLIC_SITE_URL.
+const vercelHost = process.env.VERCEL_PROJECT_PRODUCTION_URL ?? process.env.VERCEL_URL;
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? (vercelHost ? `https://${vercelHost}` : "http://localhost:3000");
+
 export const siteConfig = {
   name: "LAND IT.",
   tagline: "Don’t just enter a market. Land your business.",
   description:
     "Launch your Mexican company remotely with one platform for incorporation, banking assistance, and ongoing compliance.",
-  url: process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
+  url: siteUrl,
   contact: {
     // TODO: replace with the official LAND IT. inbox before launch.
     email: "hello@landit.example",

@@ -5,7 +5,7 @@
 3. In **Settings → Environment Variables** add:
    - `AUTH_SECRET` — any long random string (`openssl rand -base64 32`).
    - `SHOW_DEV_EMAIL_LINKS=true` — preview only: emails are mocked, so confirmation/reset links are shown on screen.
-   - Optionally `NEXT_PUBLIC_SITE_URL` — the deployment URL.
+   - Optionally `NEXT_PUBLIC_SITE_URL` — only needed once a custom domain is connected. Until then, links in emails use the Vercel production domain automatically.
 4. Deploy. The build runs `prisma migrate deploy` automatically when a database URL is found. If you added `AUTH_SECRET` after the first deploy, use **Deployments → ⋯ → Redeploy** so it takes effect.
 
 Notes
