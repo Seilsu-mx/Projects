@@ -63,10 +63,16 @@ export function PricingEstimator({ catalog }: { catalog: PricingCatalog }) {
               </div>
               <p className={cn("mt-2 min-h-[44px] text-[14px] leading-relaxed", featured ? "text-white/60" : "text-slate")}>{p.summary}</p>
               <div className="mt-7 flex items-baseline gap-2">
-                <span className="text-[40px] font-semibold tracking-[-0.04em] tabular-nums">{formatMoney(p.serviceFee[currency] ?? 0, currency)}</span>
+                <span className="text-[40px] font-semibold tracking-[-0.04em] tabular-nums">
+                  {formatMoney(p.serviceFee[currency] ?? 0, currency)}
+                  {"footnote" in p && p.footnote && <sup className="ml-0.5 text-[20px] font-medium text-slate">*</sup>}
+                </span>
                 <span className={cn("text-[13px]", featured ? "text-white/50" : "text-slate")}>{currency} · service fee</span>
               </div>
               <p className={cn("mt-1 text-[12.5px]", featured ? "text-white/45" : "text-slate")}>Plus third-party fees, billed at cost.</p>
+              {"footnote" in p && p.footnote && (
+                <p className="mt-3 rounded-md border border-line-2 bg-mist-2 px-3 py-2 text-[12px] leading-snug text-ink-2">* {p.footnote}</p>
+              )}
               <Button asChild variant={featured ? "accent" : "secondary"} className="mt-7 w-full">
                 <Link href={`/sign-up?package=${p.code.toLowerCase()}`}>Choose {p.name}</Link>
               </Button>
