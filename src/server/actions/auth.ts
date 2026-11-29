@@ -16,7 +16,8 @@ export type FormState = { ok?: boolean; message?: string; errors?: FieldErrors; 
 
 const VERIFY_TTL_MS = 24 * 60 * 60 * 1000;
 const RESET_TTL_MS = 60 * 60 * 1000;
-const showDevLinks = process.env.NODE_ENV !== "production" && integrations.email.mode === "mock";
+// Mock email: show links on screen in development, or in a preview deployment that opts in.
+const showDevLinks = integrations.email.mode === "mock" && (process.env.NODE_ENV !== "production" || process.env.SHOW_DEV_EMAIL_LINKS === "true");
 
 async function limited(bucket: string, limit = 8) {
   const ip = await clientIpHash();
