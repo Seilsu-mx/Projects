@@ -1,0 +1,108 @@
+import type { MarketDefinition } from "./types";
+
+/**
+ * LAND IT Mexico — market definition.
+ * Content is general information for orientation only. Every structure,
+ * document and timeline is validated by an authorized professional per case.
+ */
+export const mexico: MarketDefinition = {
+  code: "MX",
+  name: "Mexico",
+  brand: "LAND IT Mexico",
+  status: "live",
+  defaultCurrency: "MXN",
+  supportedCurrencies: ["MXN", "USD"],
+  locales: ["en", "es-MX"],
+  entityTypes: [
+    {
+      code: "SA_DE_CV",
+      name: "Sociedad Anónima de Capital Variable",
+      shortName: "S.A. de C.V.",
+      summary: "The classic Mexican stock corporation, with capital divided into shares and a variable capital component.",
+      bestFor: "Operating companies, subsidiaries of foreign groups, and businesses expecting to add shareholders.",
+      considerations: [
+        "Requires at least two shareholders.",
+        "Managed by a sole administrator or a board of directors.",
+        "Requires a statutory examiner (comisario).",
+      ],
+      minShareholders: 2,
+      allowsCorporateShareholders: true,
+    },
+    {
+      code: "SAPI_DE_CV",
+      name: "Sociedad Anónima Promotora de Inversión de Capital Variable",
+      shortName: "S.A.P.I. de C.V.",
+      summary: "A stock corporation variant designed for investment, with more flexibility for shareholder agreements.",
+      bestFor: "Startups and companies planning to raise capital from investors.",
+      considerations: [
+        "Requires at least two shareholders.",
+        "Allows provisions such as drag-along, tag-along and transfer restrictions.",
+        "Governance terms should be drafted with professional advice.",
+      ],
+      minShareholders: 2,
+      allowsCorporateShareholders: true,
+    },
+    {
+      code: "S_DE_RL_DE_CV",
+      name: "Sociedad de Responsabilidad Limitada de Capital Variable",
+      shortName: "S. de R.L. de C.V.",
+      summary: "A limited liability company where partners hold equity quotas (partes sociales) rather than shares.",
+      bestFor: "Closely held businesses; often evaluated by foreign owners for home-country tax reasons.",
+      considerations: [
+        "Requires at least two partners, with a legal maximum of fifty.",
+        "Transfers of equity generally require partner approval.",
+        "Tax treatment abroad must be confirmed with your own tax advisor.",
+      ],
+      minShareholders: 2,
+      allowsCorporateShareholders: true,
+    },
+    {
+      code: "SAS",
+      name: "Sociedad por Acciones Simplificada",
+      shortName: "S.A.S.",
+      summary: "A simplified company that can be formed by a single shareholder through an online government process.",
+      bestFor: "Small businesses with modest revenue that are owned by individuals.",
+      considerations: [
+        "Shareholders must be individuals, not companies.",
+        "Subject to an annual revenue limit set by law; exceeding it requires conversion.",
+        "Each shareholder typically needs a Mexican e.firma, which can make it less practical for foreign founders.",
+      ],
+      minShareholders: 1,
+      allowsCorporateShareholders: false,
+    },
+  ],
+  workflow: [
+    { key: "account_created", order: 1, title: "Account Created", description: "Create your LAND IT. account and confirm your email.", actor: "customer", mode: "automated", requiredDocuments: [], indicativeTimeline: "Minutes", requiresEvidence: false },
+    { key: "kyc_verification", order: 2, title: "KYC Verification", description: "Verify the identity of every shareholder and the legal representative.", actor: "customer", mode: "remote", requiredDocuments: ["Passport or national ID", "Proof of address"], indicativeTimeline: "Typically a few business days", requiresEvidence: false },
+    { key: "corporate_structure", order: 3, title: "Corporate Structure", description: "Define entity type, shareholders, capital and administration. A professional reviews and validates it.", actor: "professional", mode: "remote", requiredDocuments: ["Shareholder information", "Ownership percentages"], indicativeTimeline: "Depends on complexity", requiresEvidence: false },
+    { key: "name_authorization", order: 4, title: "Name Authorization", description: "Request authorization of the company name with the Ministry of Economy.", actor: "authority", mode: "remote", requiredDocuments: ["Name preferences"], indicativeTimeline: "Depends on authority response", requiresEvidence: true },
+    { key: "power_of_attorney", order: 5, title: "Power of Attorney", description: "Grant powers so an authorized representative can act on your behalf where permitted. Foreign documents may need apostille and certified translation.", actor: "customer", mode: "in_person_possible", requiredDocuments: ["Power of attorney", "Apostille (if applicable)", "Certified translation (if applicable)"], indicativeTimeline: "Varies by country of signature", requiresEvidence: true },
+    { key: "legal_documentation", order: 6, title: "Legal Documentation", description: "Professionals prepare the bylaws and incorporation documents for your review.", actor: "professional", mode: "remote", requiredDocuments: ["Approved structure", "Business activity description"], indicativeTimeline: "Depends on review rounds", requiresEvidence: false },
+    { key: "notarial_incorporation", order: 7, title: "Notarial Incorporation", description: "The incorporation deed is executed before a notary or public broker.", actor: "professional", mode: "in_person_possible", requiredDocuments: ["Final bylaws", "Identification of signatories"], indicativeTimeline: "Scheduled with the notary", requiresEvidence: true },
+    { key: "commercial_registry", order: 8, title: "Commercial Registry", description: "The deed is registered with the Public Registry of Commerce.", actor: "authority", mode: "remote", requiredDocuments: ["Incorporation deed"], indicativeTimeline: "Depends on authority response", requiresEvidence: true },
+    { key: "tax_registration", order: 9, title: "Tax Registration", description: "The company is registered with the SAT to obtain its RFC (tax ID).", actor: "authority", mode: "in_person_possible", requiredDocuments: ["Incorporation deed", "Legal representative ID", "Proof of address of fiscal domicile"], indicativeTimeline: "Depends on appointment availability", requiresEvidence: true },
+    { key: "electronic_signature", order: 10, title: "Electronic Signature", description: "The legal representative obtains the company e.firma from the SAT. This usually requires attending an appointment in person.", actor: "authority", mode: "in_person_required", requiredDocuments: ["RFC", "Legal representative ID", "Power of attorney"], indicativeTimeline: "Depends on appointment availability", requiresEvidence: true },
+    { key: "banking_assistance", order: 11, title: "Banking Assistance", description: "We help prepare your business bank account application. Approval is decided solely by the bank.", actor: "platform", mode: "in_person_possible", requiredDocuments: ["Corporate documents", "RFC", "KYC of beneficial owners"], indicativeTimeline: "Depends on the bank", requiresEvidence: true },
+    { key: "company_activated", order: 12, title: "Company Activated", description: "Your documents are delivered and your company is ready to begin operating.", actor: "platform", mode: "automated", requiredDocuments: [], indicativeTimeline: "On completion", requiresEvidence: false },
+  ],
+  documentCategories: [
+    { key: "identity", label: "Identity documents", description: "Passports or national IDs for shareholders and representatives." },
+    { key: "proof_of_address", label: "Proof of address", description: "Recent utility bill or bank statement." },
+    { key: "tax_id", label: "Tax identification", description: "Home-country tax ID or Mexican RFC, when applicable." },
+    { key: "shareholder", label: "Shareholder documentation", description: "Information and documents for each shareholder." },
+    { key: "corporate", label: "Corporate documents", description: "Documents of corporate shareholders, if any." },
+    { key: "power_of_attorney", label: "Powers of attorney", description: "Powers granted to representatives." },
+    { key: "incorporation", label: "Incorporation documents", description: "Deed, bylaws and registry evidence." },
+    { key: "tax_registration", label: "Tax registration documents", description: "RFC certificate and SAT records." },
+    { key: "banking", label: "Banking documents", description: "Documents requested by banking partners." },
+  ],
+  reviewTriggers: [
+    { key: "foreign_corporate_shareholder", label: "Foreign corporate shareholder", description: "Requires apostilled corporate documents and beneficial ownership disclosure." },
+    { key: "apostille_required", label: "Apostille required", description: "Foreign public documents must be apostilled or legalized." },
+    { key: "certified_translation", label: "Certified translation", description: "Documents not in Spanish require translation by an authorized expert translator." },
+    { key: "restricted_activity", label: "Restricted economic activity", description: "Some activities are reserved or limited for foreign investment and need specific review." },
+    { key: "beneficial_ownership", label: "Beneficial ownership", description: "Ultimate beneficial owners must be identified and documented." },
+    { key: "rnie_registration", label: "RNIE registration", description: "Companies with foreign investment generally must register with the National Foreign Investment Registry." },
+    { key: "physical_attendance", label: "Physical attendance", description: "Some steps may require you or your representative to attend in person." },
+  ],
+};

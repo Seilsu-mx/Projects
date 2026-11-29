@@ -1,0 +1,98 @@
+import type { CurrencyCode } from "./markets/types";
+
+/**
+ * Pricing catalog — DEVELOPMENT SAMPLE.
+ *
+ * Prices are NOT hardcoded into UI components. Pages read from a catalog
+ * (this file today; the PricingPackage / PriceComponent tables managed from
+ * /admin/pricing in Phase 3). While `isSample` is true the UI shows a
+ * "sample pricing" notice. All amounts are in minor units (cents).
+ */
+export type Money = Partial<Record<CurrencyCode, number>>;
+
+export type FeeKind =
+  | "service_fee" // LAND IT. fee
+  | "notarial_fee"
+  | "government_fee"
+  | "translation"
+  | "apostille"
+  | "third_party_professional";
+
+export type PricingPackage = {
+  code: "BASIC" | "PROFESSIONAL" | "PREMIUM";
+  name: string;
+  summary: string;
+  serviceFee: Money;
+  includes: string[];
+  featured?: boolean;
+};
+
+export type ThirdPartyEstimate = {
+  kind: Exclude<FeeKind, "service_fee">;
+  label: string;
+  description: string;
+  /** Range in minor units. `per` multiplies the amount (e.g. per document). */
+  low: Money;
+  high: Money;
+  per?: "case" | "document" | "foreign_shareholder";
+  billedAtCost: true;
+};
+
+export const pricingCatalog = {
+  isSample: true,
+  marketCode: "MX",
+  packages: [
+    {
+      code: "BASIC",
+      name: "Basic",
+      summary: "Company incorporation, coordinated end to end.",
+      serviceFee: { MXN: 2490000, USD: 139000 },
+      includes: [
+        "Guided onboarding and KYC",
+        "Name authorization request",
+        "Bylaws prepared by a professional",
+        "Notarial incorporation coordination",
+        "Commercial registry filing",
+        "Digital corporate document vault",
+      ],
+    },
+    {
+      code: "PROFESSIONAL",
+      name: "Professional",
+      summary: "Incorporation plus structuring and tax registration assistance.",
+      serviceFee: { MXN: 3990000, USD: 219000 },
+      featured: true,
+      includes: [
+        "Everything in Basic",
+        "Corporate structuring review",
+        "Shareholder agreement guidance",
+        "Tax registration (RFC) assistance",
+        "Foreign investment registry guidance",
+        "Priority support",
+      ],
+    },
+    {
+      code: "PREMIUM",
+      name: "Premium",
+      summary: "Full landing: representation, e.firma and banking assistance.",
+      serviceFee: { MXN: 5990000, USD: 329000 },
+      includes: [
+        "Everything in Professional",
+        "Local representation coordination",
+        "e.firma appointment management",
+        "Business banking assistance",
+        "Dedicated case manager",
+        "30 days of post-incorporation support",
+      ],
+    },
+  ] satisfies PricingPackage[],
+  thirdParty: [
+    { kind: "notarial_fee", label: "Notarial fees", description: "Charged by the notary or public broker for the incorporation deed.", low: { MXN: 1500000, USD: 85000 }, high: { MXN: 3000000, USD: 170000 }, per: "case", billedAtCost: true },
+    { kind: "government_fee", label: "Government fees", description: "Registry and filing duties paid to authorities.", low: { MXN: 250000, USD: 14000 }, high: { MXN: 600000, USD: 34000 }, per: "case", billedAtCost: true },
+    { kind: "translation", label: "Certified translations", description: "Required for documents not issued in Spanish.", low: { MXN: 120000, USD: 7000 }, high: { MXN: 250000, USD: 14000 }, per: "document", billedAtCost: true },
+    { kind: "apostille", label: "Apostille", description: "Obtained in the country that issued the document; cost varies by country.", low: { MXN: 50000, USD: 3000 }, high: { MXN: 300000, USD: 17000 }, per: "document", billedAtCost: true },
+    { kind: "third_party_professional", label: "Third-party professional fees", description: "Only if your case needs specialized advice, quoted before any work begins.", low: { MXN: 0, USD: 0 }, high: { MXN: 1000000, USD: 56000 }, per: "case", billedAtCost: true },
+  ] satisfies ThirdPartyEstimate[],
+} as const;
+
+export type PricingCatalog = typeof pricingCatalog;

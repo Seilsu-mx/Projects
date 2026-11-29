@@ -1,36 +1,60 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# LAND IT.
 
-## Getting Started
+> Don’t just enter a market. Land your business.
 
-First, run the development server:
+Global business landing platform. First market: **Mexico**.
+This repository contains Phase 1 (brand + marketing site) and the foundation for Phase 2 (customer web app) and Phase 3 (admin dashboard).
+
+![Brand sheet](docs/images/brand-sheet.png)
+
+## Quick start
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+cp .env.example .env            # then set AUTH_SECRET (openssl rand -base64 32)
+docker compose up -d db         # or point DATABASE_URL at any PostgreSQL 14+
+npm install                     # runs prisma generate
+npm run db:migrate              # applies prisma/migrations
+npm run db:seed                 # market config + dev accounts
+npm run dev                     # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Dev accounts (created by the seed, development only — password is `SEED_PASSWORD`, default `landit-dev-2026`):
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Email | Role | Lands on |
+| --- | --- | --- |
+| `customer@example.com` | CUSTOMER | `/app` |
+| `admin@example.com` | SUPER_ADMIN | `/admin` |
+| `support@example.com` | SUPPORT | `/admin` (restricted) |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Emails are **mocked**: verification and reset links are printed to the server console. In `next dev`, they’re also shown on screen.
 
-## Learn More
+## Scripts
 
-To learn more about Next.js, take a look at the following resources:
+| Script | Purpose |
+| --- | --- |
+| `npm run dev` / `build` / `start` | Next.js |
+| `npm run lint` / `typecheck` | Quality gates |
+| `npm run db:migrate` / `db:deploy` | Prisma migrations (dev / prod) |
+| `npm run db:seed` / `db:studio` | Seed & inspect data |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Documentation
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- [Architecture](docs/ARCHITECTURE.md) — stack, folders, data model, request flow
+- [Decisions](docs/DECISIONS.md) — ADRs for every significant choice
+- [Brand & design system](docs/BRAND.md)
+- [Security](docs/SECURITY.md)
+- [Environment](docs/ENVIRONMENT.md)
+- [Roadmap](docs/ROADMAP.md) — phases and what’s next
 
-## Deploy on Vercel
+## What’s real vs. sample
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+| Area | Status |
+| --- | --- |
+| Marketing site, all routes | ✅ Real |
+| Auth: sign-up, email verification, sign-in, reset, sessions, RBAC route guards | ✅ Real (Postgres + Auth.js) |
+| Contact form | ✅ Real (stored in `ContactSubmission`; email mocked) |
+| Pricing values | ⚠️ **Sample** catalog — `src/config/pricing.ts`, flagged in UI |
+| Customer app & admin screens | ⚠️ UI foundation rendering **sample data** (`src/lib/sample-data`), labeled on every screen |
+| Email, storage, payments, KYC, e-signature | 🧪 Mocked adapters (`src/lib/integrations`) |
+| Government procedures | ❌ No integration — tracked manually with documentary evidence (by design) |
+| Legal pages | ⚠️ Drafts, must be reviewed by counsel |

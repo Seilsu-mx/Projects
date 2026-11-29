@@ -1,0 +1,523 @@
+// LAND IT. — database schema (PostgreSQL)
+// Design notes: docs/ARCHITECTURE.md §Data model. Market-specific values
+// (entity types, workflow stages, fees) are DATA keyed by marketCode, not enums.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─────────────────────────── Identity & access ───────────────────────────
+
+enum Role {
+  SUPER_ADMIN
+  OPERATIONS
+  LEGAL
+  FINANCE
+  SUPPORT
+  PROVIDER
+  CUSTOMER
+}
+
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  emailVerified DateTime?
+  name          String?
+  image         String?
+  passwordHash  String? // bcrypt; null for OAuth-only accounts (Google/Apple later)
+  role          Role      @default(CUSTOMER)
+  locale        String    @default("en")
+  disabledAt    DateTime?
+  lastLoginAt   DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  accounts         Account[]
+  sessions         Session[]
+  customer         Customer?
+  providerMember   ProviderMember?
+  auditLogs        AuditLog[]           @relation("actor")
+  passwordResets   PasswordResetToken[]
+  assignedCases    IncorporationCase[]  @relation("caseManager")
+  caseNotes        CaseNote[]
+  documentReviews  DocumentReview[]
+}
+
+/// Auth.js OAuth accounts (Google / Apple in a later phase).
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+/// Database sessions (used if strategy switches from JWT to database).
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  identifier String
+  tokenHash  String   @unique // SHA-256 of the token; raw token only ever sent by email
+  expires    DateTime
+
+  @@unique([identifier, tokenHash])
+}
+
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  userId    String
+  tokenHash String    @unique
+  expires   DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// ─────────────────────────── Markets & configuration ───────────────────────────
+
+model Market {
+  code               String   @id // ISO 3166-1 alpha-2, e.g. "MX"
+  name               String
+  brand              String // "LAND IT Mexico"
+  status             String   @default("planned") // live | planned
+  defaultCurrency    String
+  supportedCurrencies String[]
+  createdAt          DateTime @default(now())
+
+  entityTypes    LegalEntityType[]
+  workflowStages WorkflowStage[]
+  packages       PricingPackage[]
+  companies      Company[]
+}
+
+model LegalEntityType {
+  id                          String  @id @default(cuid())
+  marketCode                  String
+  code                        String // e.g. "SAPI_DE_CV"
+  name                        String
+  shortName                   String
+  minShareholders             Int
+  allowsCorporateShareholders Boolean
+  active                      Boolean @default(true)
+  market                      Market  @relation(fields: [marketCode], references: [code])
+
+  @@unique([marketCode, code])
+}
+
+model WorkflowStage {
+  id               String  @id @default(cuid())
+  marketCode       String
+  key              String
+  order            Int
+  title            String
+  description      String
+  actor            String // customer | platform | professional | authority
+  mode             String // automated | remote | in_person_possible | in_person_required
+  requiresEvidence Boolean @default(false)
+  market           Market  @relation(fields: [marketCode], references: [code])
+  caseStages       CaseStage[]
+
+  @@unique([marketCode, key])
+}
+
+// ─────────────────────────── Customers & companies ───────────────────────────
+
+model Customer {
+  id                 String    @id @default(cuid())
+  userId             String    @unique
+  legalName          String?
+  nationality        String?
+  residenceCountry   String?
+  dateOfBirth        DateTime?
+  phone              String?
+  address            Json? // { line1, line2, city, region, postalCode, country }
+  taxId              String? // home-country tax id when applicable — encrypt at rest (see SECURITY.md)
+  kycStatus          String    @default("NOT_STARTED")
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  user            User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  companies       Company[]
+  onboardingDraft OnboardingDraft?
+  orders          Order[]
+  tickets         SupportTicket[]
+}
+
+/// Save-and-continue onboarding. Draft JSON is validated with zod on submit.
+model OnboardingDraft {
+  id         String   @id @default(cuid())
+  customerId String   @unique
+  step       String
+  data       Json
+  updatedAt  DateTime @updatedAt
+  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+}
+
+model Company {
+  id                   String   @id @default(cuid())
+  customerId           String
+  marketCode           String
+  namePreferences      String[]
+  approvedName         String?
+  entityTypeCode       String? // validated by a professional; never auto-final
+  structureValidatedAt DateTime?
+  structureValidatedBy String?
+  businessActivity     String?
+  initialCapitalMinor  BigInt?
+  capitalCurrency      String?
+  administration       String? // SOLE_ADMINISTRATOR | BOARD
+  rfc                  String?
+  status               String   @default("DRAFT")
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  customer     Customer           @relation(fields: [customerId], references: [id])
+  market       Market             @relation(fields: [marketCode], references: [code])
+  shareholders Shareholder[]
+  cases        IncorporationCase[]
+  documents    Document[]
+}
+
+model Shareholder {
+  id               String   @id @default(cuid())
+  companyId        String
+  kind             String // INDIVIDUAL | CORPORATE
+  fullName         String
+  nationality      String?
+  residenceCountry String?
+  email            String?
+  ownershipBps     Int // basis points: 10000 = 100%
+  isLegalRep       Boolean  @default(false)
+  isBeneficialOwner Boolean @default(true)
+  kycStatus        String   @default("NOT_STARTED")
+  createdAt        DateTime @default(now())
+  company          Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  documents        Document[]
+}
+
+// ─────────────────────────── Cases & workflow ───────────────────────────
+
+model IncorporationCase {
+  id             String    @id @default(cuid())
+  reference      String    @unique // human-readable, e.g. LI-MX-2026-000123
+  companyId      String
+  packageCode    String
+  caseManagerId  String?
+  currentStage   String?
+  status         String    @default("OPEN") // OPEN | ON_HOLD | COMPLETED | CANCELLED
+  openedAt       DateTime  @default(now())
+  completedAt    DateTime?
+
+  company      Company              @relation(fields: [companyId], references: [id])
+  caseManager  User?                @relation("caseManager", fields: [caseManagerId], references: [id])
+  stages       CaseStage[]
+  notes        CaseNote[]
+  assignments  ProviderAssignment[]
+  events       CaseEvent[]
+  reviewFlags  CaseReviewFlag[]
+}
+
+enum StageStatus {
+  NOT_STARTED
+  PENDING
+  IN_PROGRESS
+  UNDER_REVIEW
+  WAITING_FOR_CLIENT
+  WAITING_FOR_AUTHORITY
+  COMPLETED
+  ON_HOLD
+  REJECTED
+}
+
+model CaseStage {
+  id                String      @id @default(cuid())
+  caseId            String
+  stageId           String
+  status            StageStatus @default(NOT_STARTED)
+  responsibleParty  String?
+  estimatedTimeline String?
+  nextAction        String?
+  /// Required to move a requiresEvidence stage to COMPLETED (enforced in service layer).
+  evidenceDocumentId String?
+  updatedById       String?
+  updatedAt         DateTime    @updatedAt
+
+  case  IncorporationCase @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  stage WorkflowStage     @relation(fields: [stageId], references: [id])
+
+  @@unique([caseId, stageId])
+}
+
+model CaseReviewFlag {
+  id         String    @id @default(cuid())
+  caseId     String
+  key        String // foreign_corporate_shareholder | restricted_activity | rnie_registration ...
+  note       String?
+  resolvedAt DateTime?
+  case       IncorporationCase @relation(fields: [caseId], references: [id], onDelete: Cascade)
+}
+
+model CaseNote {
+  id        String   @id @default(cuid())
+  caseId    String
+  authorId  String
+  body      String
+  internal  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  case      IncorporationCase @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  author    User              @relation(fields: [authorId], references: [id])
+}
+
+model CaseEvent {
+  id        String   @id @default(cuid())
+  caseId    String
+  type      String
+  payload   Json?
+  actorId   String?
+  createdAt DateTime @default(now())
+  case      IncorporationCase @relation(fields: [caseId], references: [id], onDelete: Cascade)
+}
+
+// ─────────────────────────── Documents ───────────────────────────
+
+enum DocumentStatus {
+  PENDING
+  UPLOADED
+  UNDER_REVIEW
+  APPROVED
+  REJECTED
+  EXPIRED
+}
+
+model Document {
+  id              String         @id @default(cuid())
+  companyId       String?
+  shareholderId   String?
+  category        String // identity | proof_of_address | tax_id | ... (market config)
+  label           String
+  status          DocumentStatus @default(PENDING)
+  /// Private object-storage key. Never a public URL; served via signed, expiring URLs only.
+  storageKey      String?
+  mimeType        String?
+  sizeBytes       Int?
+  sha256          String?
+  expiresOn       DateTime?
+  rejectionReason String?
+  replacementRequestedAt DateTime?
+  uploadedAt      DateTime?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  company     Company?         @relation(fields: [companyId], references: [id])
+  shareholder Shareholder?     @relation(fields: [shareholderId], references: [id])
+  reviews     DocumentReview[]
+}
+
+model DocumentReview {
+  id         String         @id @default(cuid())
+  documentId String
+  reviewerId String
+  decision   DocumentStatus
+  reason     String?
+  createdAt  DateTime       @default(now())
+  document   Document       @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  reviewer   User           @relation(fields: [reviewerId], references: [id])
+}
+
+// ─────────────────────────── Providers ───────────────────────────
+
+model Provider {
+  id            String   @id @default(cuid())
+  kind          String // NOTARY | PUBLIC_BROKER | LAWYER | ACCOUNTANT | CORPORATE_SERVICES | LOCAL_REPRESENTATIVE | BANKING_PARTNER | TRANSLATOR
+  name          String
+  marketCode    String
+  contact       Json?
+  credentials   Json? // e.g. notary number, license — verified by Legal before activation
+  coverage      String[]
+  pricing       Json? // contracted pricing
+  availability  String?
+  verifiedAt    DateTime?
+  active        Boolean  @default(false)
+  createdAt     DateTime @default(now())
+
+  members     ProviderMember[]
+  assignments ProviderAssignment[]
+}
+
+model ProviderMember {
+  id         String   @id @default(cuid())
+  providerId String
+  userId     String   @unique
+  provider   Provider @relation(fields: [providerId], references: [id])
+  user       User     @relation(fields: [userId], references: [id])
+}
+
+model ProviderAssignment {
+  id         String    @id @default(cuid())
+  providerId String
+  caseId     String
+  role       String
+  assignedAt DateTime  @default(now())
+  releasedAt DateTime?
+  rating     Int?
+  provider   Provider          @relation(fields: [providerId], references: [id])
+  case       IncorporationCase @relation(fields: [caseId], references: [id])
+}
+
+// ─────────────────────────── Pricing & payments ───────────────────────────
+
+model PricingPackage {
+  id         String   @id @default(cuid())
+  marketCode String
+  code       String // BASIC | PROFESSIONAL | PREMIUM
+  name       String
+  summary    String
+  includes   String[]
+  featured   Boolean  @default(false)
+  active     Boolean  @default(true)
+  updatedAt  DateTime @updatedAt
+  market     Market          @relation(fields: [marketCode], references: [code])
+  prices     PriceComponent[]
+
+  @@unique([marketCode, code])
+}
+
+enum FeeKind {
+  SERVICE_FEE
+  NOTARIAL_FEE
+  GOVERNMENT_FEE
+  TRANSLATION
+  APOSTILLE
+  THIRD_PARTY_PROFESSIONAL
+  ADDITIONAL_SERVICE
+}
+
+model PriceComponent {
+  id          String   @id @default(cuid())
+  packageId   String?
+  kind        FeeKind
+  label       String
+  currency    String
+  amountMinor Int? // fixed amount
+  lowMinor    Int? // estimate range for pass-through costs
+  highMinor   Int?
+  per         String   @default("case")
+  billedAtCost Boolean @default(false)
+  package     PricingPackage? @relation(fields: [packageId], references: [id])
+}
+
+model Order {
+  id          String   @id @default(cuid())
+  customerId  String
+  caseId      String?
+  currency    String
+  status      String   @default("DRAFT") // DRAFT | PENDING_PAYMENT | PAID | PARTIALLY_REFUNDED | REFUNDED | CANCELLED
+  createdAt   DateTime @default(now())
+  customer    Customer    @relation(fields: [customerId], references: [id])
+  lines       OrderLine[]
+  invoices    Invoice[]
+  payments    Payment[]
+}
+
+model OrderLine {
+  id          String  @id @default(cuid())
+  orderId     String
+  kind        FeeKind
+  description String
+  amountMinor Int
+  order       Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+}
+
+model Invoice {
+  id          String   @id @default(cuid())
+  orderId     String
+  number      String   @unique
+  amountMinor Int
+  currency    String
+  status      String   @default("OPEN")
+  issuedAt    DateTime @default(now())
+  order       Order    @relation(fields: [orderId], references: [id])
+}
+
+model Payment {
+  id              String   @id @default(cuid())
+  orderId         String
+  provider        String // "stripe" | "mock"
+  providerRef     String?  @unique
+  amountMinor     Int
+  currency        String
+  status          String // REQUIRES_ACTION | SUCCEEDED | FAILED | REFUNDED
+  createdAt       DateTime @default(now())
+  order           Order    @relation(fields: [orderId], references: [id])
+  refunds         Refund[]
+}
+
+model Refund {
+  id          String   @id @default(cuid())
+  paymentId   String
+  amountMinor Int
+  reason      String?
+  status      String
+  createdAt   DateTime @default(now())
+  payment     Payment  @relation(fields: [paymentId], references: [id])
+}
+
+// ─────────────────────────── Support, contact, audit ───────────────────────────
+
+model SupportTicket {
+  id         String   @id @default(cuid())
+  customerId String
+  subject    String
+  status     String   @default("OPEN")
+  createdAt  DateTime @default(now())
+  customer   Customer @relation(fields: [customerId], references: [id])
+}
+
+model ContactSubmission {
+  id        String   @id @default(cuid())
+  name      String
+  email     String
+  company   String?
+  country   String?
+  topic     String
+  message   String
+  ipHash    String?
+  createdAt DateTime @default(now())
+}
+
+/// Append-only. Records access to sensitive data and every privileged change.
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  action     String // e.g. document.view, case.stage.update, user.role.change
+  entityType String
+  entityId   String?
+  metadata   Json?
+  ipHash     String?
+  createdAt  DateTime @default(now())
+  actor      User?    @relation("actor", fields: [actorId], references: [id])
+
+  @@index([entityType, entityId])
+  @@index([actorId, createdAt])
+}
