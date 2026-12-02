@@ -14,6 +14,7 @@ export function PricingEstimator({ catalog }: { catalog: PricingCatalog }) {
   const [pkgCode, setPkgCode] = React.useState<string>(catalog.packages.find((p) => "featured" in p && p.featured)?.code ?? catalog.packages[0].code);
   const [foreignDocs, setForeignDocs] = React.useState(2);
   const pkg = catalog.packages.find((p) => p.code === pkgCode)!;
+  const pkgIndex = catalog.packages.findIndex((p) => p.code === pkgCode);
 
   const fee = pkg.serviceFee[currency] ?? 0;
   const lines = catalog.thirdParty.map((t) => {
@@ -26,14 +27,19 @@ export function PricingEstimator({ catalog }: { catalog: PricingCatalog }) {
   return (
     <>
       <div className="flex flex-col items-center gap-4">
-        <div role="radiogroup" aria-label="Currency" className="inline-flex rounded-full border border-line bg-mist p-1">
+        <div role="radiogroup" aria-label="Currency" className="relative inline-grid grid-cols-2 rounded-full border border-line bg-mist p-1">
+          <span
+            aria-hidden
+            className="seg-indicator absolute inset-y-1 left-1 w-[calc(50%-4px)] rounded-full bg-white shadow-soft"
+            style={{ transform: `translateX(${currency === "MXN" ? 0 : 100}%)` }}
+          />
           {(["MXN", "USD"] as Currency[]).map((c) => (
             <button
               key={c}
               role="radio"
               aria-checked={currency === c}
               onClick={() => setCurrency(c)}
-              className={cn("h-8 rounded-full px-4 text-[13px] font-medium transition-all", currency === c ? "bg-white text-ink shadow-soft" : "text-slate hover:text-ink")}
+              className={cn("relative h-8 rounded-full px-4 text-[13px] font-medium transition-colors duration-300", currency === c ? "text-ink" : "text-slate hover:text-ink")}
             >
               {c}
             </button>
@@ -46,15 +52,15 @@ export function PricingEstimator({ catalog }: { catalog: PricingCatalog }) {
         )}
       </div>
 
-      <div className="mt-12 grid gap-4 lg:grid-cols-3">
+      <div data-reveal="stagger" className="mt-12 grid gap-4 lg:grid-cols-3">
         {catalog.packages.map((p) => {
           const featured = "featured" in p && p.featured;
           return (
             <div
               key={p.code}
               className={cn(
-                "relative flex flex-col rounded-[var(--radius-xl)] border p-7 md:p-8",
-                featured ? "border-ink bg-ink text-white shadow-float" : "border-line bg-white shadow-soft",
+                "relative flex flex-col rounded-[var(--radius-xl)] border p-7 transition-[translate,box-shadow] duration-500 ease-[var(--ease-spring)] hover:-translate-y-1 md:p-8",
+                featured ? "border-ink bg-ink text-white shadow-float" : "border-line bg-white shadow-soft hover:shadow-card",
               )}
             >
               <div className="flex items-center justify-between">
@@ -64,7 +70,7 @@ export function PricingEstimator({ catalog }: { catalog: PricingCatalog }) {
               <p className={cn("mt-2 min-h-[44px] text-[14px] leading-relaxed", featured ? "text-white/60" : "text-slate")}>{p.summary}</p>
               <div className="mt-7 flex items-baseline gap-2">
                 <span className="text-[40px] font-semibold tracking-[-0.04em] tabular-nums">
-                  {formatMoney(p.serviceFee[currency] ?? 0, currency)}
+                  <span key={currency} className="value-in">{formatMoney(p.serviceFee[currency] ?? 0, currency)}</span>
                   {"footnote" in p && p.footnote && <sup className="ml-0.5 text-[20px] font-medium text-slate">*</sup>}
                 </span>
                 <span className={cn("text-[13px]", featured ? "text-white/50" : "text-slate")}>{currency} · service fee</span>
@@ -100,13 +106,21 @@ export function PricingEstimator({ catalog }: { catalog: PricingCatalog }) {
           <div className="mt-10 space-y-6">
             <div>
               <p className="mb-2 text-[13px] font-medium">Package</p>
-              <div className="grid grid-cols-3 gap-2">
+              <div className="relative grid grid-cols-3 gap-2">
+                <span
+                  aria-hidden
+                  className="seg-indicator absolute inset-y-0 left-0 w-[calc((100%-1rem)/3)] rounded-[9px] bg-ink shadow-soft"
+                  style={{ transform: `translateX(calc(${pkgIndex} * (100% + 0.5rem)))` }}
+                />
                 {catalog.packages.map((p) => (
                   <button
                     key={p.code}
                     onClick={() => setPkgCode(p.code)}
                     aria-pressed={pkgCode === p.code}
-                    className={cn("h-10 rounded-[9px] border text-[13.5px] font-medium transition-all", pkgCode === p.code ? "border-ink bg-ink text-white" : "border-line bg-white hover:border-[#cfd3d8]")}
+                    className={cn(
+                      "relative h-10 rounded-[9px] border text-[13.5px] font-medium transition-[color,border-color,scale] duration-300 active:scale-[0.97]",
+                      pkgCode === p.code ? "border-transparent text-white" : "border-line bg-white hover:border-[#cfd3d8]",
+                    )}
                   >
                     {p.name}
                   </button>
@@ -116,11 +130,11 @@ export function PricingEstimator({ catalog }: { catalog: PricingCatalog }) {
             <div>
               <p className="mb-2 text-[13px] font-medium">Foreign documents needing apostille & translation</p>
               <div className="flex items-center gap-3">
-                <button onClick={() => setForeignDocs((v) => Math.max(0, v - 1))} aria-label="Fewer documents" className="grid size-10 place-items-center rounded-[9px] border border-line hover:bg-mist">
+                <button onClick={() => setForeignDocs((v) => Math.max(0, v - 1))} aria-label="Fewer documents" className="grid size-10 place-items-center rounded-[9px] border border-line transition-[background-color,scale] duration-200 hover:bg-mist active:scale-90">
                   <Minus className="size-4" />
                 </button>
-                <span className="w-10 text-center font-mono text-lg tabular-nums" aria-live="polite">{foreignDocs}</span>
-                <button onClick={() => setForeignDocs((v) => Math.min(20, v + 1))} aria-label="More documents" className="grid size-10 place-items-center rounded-[9px] border border-line hover:bg-mist">
+                <span className="w-10 text-center font-mono text-lg tabular-nums" aria-live="polite"><span key={foreignDocs} className="value-in">{foreignDocs}</span></span>
+                <button onClick={() => setForeignDocs((v) => Math.min(20, v + 1))} aria-label="More documents" className="grid size-10 place-items-center rounded-[9px] border border-line transition-[background-color,scale] duration-200 hover:bg-mist active:scale-90">
                   <Plus className="size-4" />
                 </button>
                 <span className="text-[13px] text-slate">e.g. passports, powers of attorney, corporate documents</span>
@@ -129,9 +143,9 @@ export function PricingEstimator({ catalog }: { catalog: PricingCatalog }) {
           </div>
         </div>
 
-        <div className="rounded-[var(--radius-xl)] border border-line bg-white shadow-card">
+        <div data-reveal="up" className="rounded-[var(--radius-xl)] border border-line bg-white shadow-card">
           <div className="flex items-center justify-between border-b border-line-2 px-6 py-4">
-            <span className="text-[14px] font-semibold">Estimated total · {pkg.name}</span>
+            <span className="text-[14px] font-semibold">Estimated total · <span key={pkg.code} className="value-in">{pkg.name}</span></span>
             <span className="font-mono text-[11px] uppercase tracking-wider text-slate">{currency}</span>
           </div>
           <ul className="divide-y divide-line-2 px-6">
@@ -140,7 +154,7 @@ export function PricingEstimator({ catalog }: { catalog: PricingCatalog }) {
                 <p className="text-[14px] font-medium">LAND IT. service fee</p>
                 <p className="text-[12.5px] text-slate">Fixed for your package</p>
               </div>
-              <span className="font-mono text-[14px] tabular-nums">{formatMoney(fee, currency)}</span>
+              <span key={`${pkg.code}-${currency}`} className="value-in font-mono text-[14px] tabular-nums">{formatMoney(fee, currency)}</span>
             </li>
             {lines.map((l) => (
               <li key={l.kind} className="flex items-start justify-between gap-6 py-4">
@@ -151,7 +165,7 @@ export function PricingEstimator({ catalog }: { catalog: PricingCatalog }) {
                   </p>
                   <p className="text-[12.5px] leading-snug text-slate">{l.description}</p>
                 </div>
-                <span className="shrink-0 text-right font-mono text-[13px] tabular-nums text-ink-2">
+                <span key={`${l.lowV}-${l.highV}-${currency}`} className="value-in shrink-0 text-right font-mono text-[13px] tabular-nums text-ink-2">
                   {l.highV === 0 ? "—" : `${formatMoney(l.lowV, currency)} – ${formatMoney(l.highV, currency)}`}
                 </span>
               </li>
@@ -160,7 +174,7 @@ export function PricingEstimator({ catalog }: { catalog: PricingCatalog }) {
           <div className="flex flex-wrap items-end justify-between gap-4 rounded-b-[var(--radius-xl)] border-t border-line bg-mist-2 px-6 py-5">
             <div>
               <p className="text-[12.5px] text-slate">Estimated range</p>
-              <p className="text-[26px] font-semibold tracking-[-0.03em] tabular-nums">
+              <p key={`${low}-${high}-${currency}`} className="value-in text-[26px] font-semibold tracking-[-0.03em] tabular-nums">
                 {formatMoney(low, currency)} – {formatMoney(high, currency)}
               </p>
             </div>

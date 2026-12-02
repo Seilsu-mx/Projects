@@ -11,7 +11,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
           <Link href="/" className="text-[13px] text-slate transition-colors hover:text-ink">Back to site</Link>
         </header>
         <main className="flex flex-1 items-center justify-center px-5 py-10 md:px-10">
-          <div className="w-full max-w-[400px] animate-fade-up">{children}</div>
+          <div className="intro w-full max-w-[400px]">{children}</div>
         </main>
         <footer className="px-5 pb-6 text-[12px] text-slate md:px-10">
           <Link href="/legal/terms" className="hover:text-ink">Terms</Link>

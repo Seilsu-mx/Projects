@@ -21,6 +21,7 @@ import { HeroDashboard } from "@/components/marketing/hero-dashboard";
 import { CtaBand } from "@/components/marketing/cta-band";
 import { LiveDot, Pill, Section, SectionHeading } from "@/components/marketing/section";
 import { ActorTag, ModeTag, actorMeta } from "@/components/workflow/labels";
+import { SplitWords, delay } from "@/components/motion/split-words";
 import { defaultMarket } from "@/config/markets";
 import type { StepActor } from "@/config/markets/types";
 
@@ -57,7 +58,7 @@ export default function HomePage() {
       <section className="relative overflow-hidden">
         <div aria-hidden className="absolute inset-0 bg-grid mask-radial" />
         <div className="container-page relative pt-14 md:pt-24">
-          <div className="animate-fade-up">
+          <div className="intro">
             <Pill>
               <LiveDot />
               <span>
@@ -66,14 +67,16 @@ export default function HomePage() {
               </span>
             </Pill>
           </div>
-          <h1 className="mt-7 max-w-[19ch] text-display font-semibold text-balance animate-fade-up [animation-delay:60ms]">
-            Your business in Mexico.<br className="hidden md:block" /> <span className="text-slate-2">From anywhere in the world.</span>
+          <h1 className="intro-words mt-7 max-w-[19ch] text-display font-semibold text-balance" style={delay(120)}>
+            <SplitWords>
+              Your business in Mexico.<br className="hidden md:block" /> <span className="text-slate-2">From anywhere in the world.</span>
+            </SplitWords>
           </h1>
           <div className="mt-8 flex flex-col gap-10 md:flex-row md:items-end md:justify-between">
-            <p className="max-w-xl text-lg leading-relaxed text-slate text-pretty animate-fade-up [animation-delay:120ms] md:text-xl">
+            <p className="max-w-xl text-lg leading-relaxed text-slate text-pretty intro md:text-xl" style={delay(520)}>
               Launch your Mexican company remotely with one platform for incorporation, banking assistance, and ongoing compliance.
             </p>
-            <div className="flex flex-col gap-3 animate-fade-up [animation-delay:180ms] sm:flex-row">
+            <div className="intro flex flex-col gap-3 sm:flex-row" style={delay(640)}>
               <Button asChild size="lg" className="group">
                 <Link href="/sign-up">
                   Start your company
@@ -85,8 +88,10 @@ export default function HomePage() {
               </Button>
             </div>
           </div>
-          <div className="mt-16 animate-fade-up [animation-delay:260ms] md:mt-20">
-            <HeroDashboard />
+          <div className="intro-rise mt-16 md:mt-20" style={delay(760)}>
+            <div className="hero-push">
+              <HeroDashboard />
+            </div>
           </div>
           <p className="mt-12 text-center font-mono text-[11px] uppercase tracking-wider text-slate-2">Product preview · Sample data</p>
         </div>
@@ -94,10 +99,10 @@ export default function HomePage() {
 
       {/* TRUST */}
       <Section className="pt-16 md:pt-20">
-        <div className="grid gap-px overflow-hidden rounded-[var(--radius-xl)] border border-line bg-line sm:grid-cols-2 lg:grid-cols-5">
+        <div data-reveal="stagger" className="grid gap-px overflow-hidden rounded-[var(--radius-xl)] border border-line bg-line sm:grid-cols-2 lg:grid-cols-5">
           {trust.map(({ Icon, title, body }) => (
-            <div key={title} className="bg-white p-6 transition-colors hover:bg-mist-2">
-              <Icon className="size-5 text-ink" strokeWidth={1.6} />
+            <div key={title} data-spotlight className="group bg-white p-6">
+              <Icon className="size-5 text-ink transition-transform duration-500 ease-[var(--ease-spring)] group-hover:-translate-y-0.5 group-hover:scale-110" strokeWidth={1.6} />
               <h3 className="mt-6 text-[15px] font-semibold tracking-[-0.01em]">{title}</h3>
               <p className="mt-2 text-sm leading-relaxed text-slate">{body}</p>
             </div>
@@ -115,12 +120,13 @@ export default function HomePage() {
             </Link>
           </Button>
         </div>
-        <ol className="relative mt-14 grid gap-4 md:grid-cols-4">
-          <div aria-hidden className="absolute top-[46px] right-[12%] left-[12%] hidden h-px bg-[repeating-linear-gradient(90deg,#d4d7dc_0_6px,transparent_6px_12px)] md:block" />
+        <div className="relative mt-14">
+        <div aria-hidden data-reveal="draw" className="absolute top-[46px] right-[12%] left-[12%] hidden h-px bg-[repeating-linear-gradient(90deg,#d4d7dc_0_6px,transparent_6px_12px)] md:block" />
+        <ol data-reveal="stagger" style={delay(150)} className="relative grid gap-4 md:grid-cols-4">
           {steps.map(({ n, Icon, title, body }, i) => (
-            <li key={n} className="relative rounded-[var(--radius-lg)] border border-line bg-white p-6 shadow-soft">
+            <li key={n} className="group relative rounded-[var(--radius-lg)] border border-line bg-white p-6 shadow-soft transition-[box-shadow,translate] duration-300 hover:-translate-y-0.5 hover:shadow-card">
               <div className="flex items-center justify-between">
-                <span className={i === 3 ? "grid size-11 place-items-center rounded-xl bg-ink text-accent" : "grid size-11 place-items-center rounded-xl border border-line bg-white text-ink"}>
+                <span className={`grid size-11 place-items-center rounded-xl transition-transform duration-500 ease-[var(--ease-spring)] group-hover:rotate-[-6deg] group-hover:scale-105 ${i === 3 ? "bg-ink text-accent" : "border border-line bg-white text-ink"}`}>
                   <Icon className="size-5" strokeWidth={1.6} />
                 </span>
                 <span className="font-mono text-xs text-slate-2">{n}</span>
@@ -130,12 +136,13 @@ export default function HomePage() {
             </li>
           ))}
         </ol>
+        </div>
       </Section>
 
       {/* PRODUCTS */}
       <Section id="products">
         <SectionHeading eyebrow="Products" title="One platform. Every part of landing." description="Start with incorporation, then add banking assistance and compliance as your company grows." />
-        <div className="mt-14 grid gap-4 lg:grid-cols-3">
+        <div data-reveal="stagger" className="mt-14 grid gap-4 lg:grid-cols-3">
           <ProductCard
             href="/business"
             Icon={Building2}
@@ -178,19 +185,19 @@ export default function HomePage() {
               title="Know who does what. Before you start."
               description="Incorporation involves you, our platform, licensed professionals and government authorities. Every stage is labeled — including the ones that may require you in person."
             />
-            <ul className="mt-10 grid gap-3 sm:grid-cols-2">
+            <ul data-reveal="stagger" style={delay(200)} className="mt-10 grid gap-3 sm:grid-cols-2">
               {(Object.keys(actorMeta) as StepActor[]).map((a) => (
-                <li key={a} className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
+                <li key={a} data-spotlight="dark" className="rounded-xl border border-white/10 bg-white/[0.03] p-4 transition-colors duration-300 hover:border-white/20">
                   <ActorTag actor={a} className={a === "customer" ? "" : a === "platform" ? "border-white/20 bg-white text-ink" : ""} />
                   <p className="mt-2.5 text-[13px] leading-snug text-white/55">{actorMeta[a].description}</p>
                 </li>
               ))}
             </ul>
           </div>
-          <div className="rounded-[var(--radius-xl)] border border-white/10 bg-white p-2 text-ink shadow-float">
-            <ol className="divide-y divide-line-2">
+          <div data-reveal="scale" className="rounded-[var(--radius-xl)] border border-white/10 bg-white p-2 text-ink shadow-float">
+            <ol data-reveal="stagger" style={delay(250)} className="divide-y divide-line-2">
               {workflowPreview.map((s) => (
-                <li key={s.key} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-4 py-3">
+                <li key={s.key} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-lg px-4 py-3 transition-colors hover:bg-mist-2">
                   <span className="w-6 font-mono text-[11px] text-slate-2">{String(s.order).padStart(2, "0")}</span>
                   <span className="min-w-0 flex-1 text-[14px] font-medium">{s.title}</span>
                   <span className="flex items-center gap-1.5">
@@ -212,13 +219,13 @@ export default function HomePage() {
             title="Stop managing five providers in three languages."
             description="Founders entering Mexico usually coordinate a lawyer, a notary, an accountant, a translator and a bank on their own. LAND IT. brings them into one guided workflow — with professionals still doing the professional work."
           />
-          <div className="overflow-hidden rounded-[var(--radius-xl)] border border-line">
+          <div data-reveal="up" className="overflow-hidden rounded-[var(--radius-xl)] border border-line">
             <div className="grid grid-cols-[1fr_88px_88px] items-center border-b border-line bg-mist-2 px-5 py-3 text-[12px] font-medium text-slate sm:grid-cols-[1fr_120px_120px]">
               <span>Capability</span>
               <span className="text-center">On your own</span>
               <span className="text-center text-ink">LAND IT.</span>
             </div>
-            <ul className="divide-y divide-line-2">
+            <ul data-reveal="pops" style={delay(300)} className="divide-y divide-line-2">
               {comparison.map((row) => (
                 <li key={row.label} className="grid grid-cols-[1fr_88px_88px] items-center px-5 py-4 text-[14px] sm:grid-cols-[1fr_120px_120px]">
                   <span className="pr-4">{row.label}</span>
@@ -226,7 +233,7 @@ export default function HomePage() {
                     {row.diy ? <Check className="size-4 text-slate" /> : <Minus className="size-4 text-[#cbd0d6]" />}
                   </span>
                   <span className="flex justify-center">
-                    <span className="grid size-6 place-items-center rounded-full bg-ink text-accent">
+                    <span data-pop className="grid size-6 place-items-center rounded-full bg-ink text-accent">
                       <Check className="size-3.5" strokeWidth={2.5} />
                     </span>
                   </span>
@@ -235,7 +242,7 @@ export default function HomePage() {
             </ul>
           </div>
         </div>
-        <div className="mt-16 grid gap-6 border-t border-line pt-10 md:grid-cols-3">
+        <div data-reveal="stagger" className="mt-16 grid gap-6 border-t border-line pt-10 md:grid-cols-3">
           {[
             { Icon: BadgeCheck, title: "Professionals sign. We coordinate.", body: "LAND IT. is not a notary, bank or authority. Legal acts are always performed by authorized professionals." },
             { Icon: ShieldCheck, title: "Your data, protected", body: "Documents are stored privately and shared only through signed, time-limited links with authorized staff." },
@@ -282,7 +289,8 @@ function ProductCard({
   return (
     <Link
       href={href}
-      className={`group relative flex flex-col overflow-hidden rounded-[var(--radius-xl)] border p-7 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-card md:p-8 ${dark ? "border-ink bg-ink text-white" : "border-line bg-white"} ${horizontal ? "lg:flex-row lg:items-center lg:gap-12" : ""} ${className}`}
+      data-spotlight={dark ? "dark" : ""}
+      className={`group relative flex flex-col overflow-hidden rounded-[var(--radius-xl)] border p-7 transition-[translate,box-shadow,scale] duration-500 ease-[var(--ease-spring)] hover:-translate-y-1 hover:shadow-card active:scale-[0.99] md:p-8 ${dark ? "border-ink bg-ink text-white" : "border-line bg-white"} ${horizontal ? "lg:flex-row lg:items-center lg:gap-12" : ""} ${className}`}
     >
       <div className={horizontal ? "lg:w-[42%]" : ""}>
         <span className={`grid size-10 place-items-center rounded-xl ${dark ? "bg-white/10 text-accent" : "border border-line text-ink shadow-soft"}`}>
@@ -317,7 +325,7 @@ function StructureVisual() {
         <span className="font-mono text-[10.5px] uppercase tracking-wider text-slate-2">Company builder · Sample</span>
         <span className="rounded-full border border-line bg-white px-2 py-0.5 text-[11px] font-medium">S.A.P.I. de C.V.</span>
       </div>
-      <div className="mt-4 flex h-2.5 overflow-hidden rounded-full">
+      <div data-reveal="grow" style={delay(300)} className="mt-4 flex h-2.5 overflow-hidden rounded-full">
         <span className="bg-ink" style={{ width: "60%" }} />
         <span className="bg-accent" style={{ width: "40%" }} />
       </div>
@@ -368,7 +376,7 @@ function BankingVisual() {
         <span className="font-mono text-[10.5px] uppercase tracking-wider text-white/40">Application readiness</span>
         <span className="font-mono text-[12px] text-accent">3/4</span>
       </div>
-      <ul className="mt-3 space-y-2">
+      <ul data-reveal="stagger" style={delay(250)} className="mt-3 space-y-2">
         {items.map((it) => (
           <li key={it.label} className="flex items-center gap-2.5 text-[13px]">
             <span className={it.done ? "grid size-4 place-items-center rounded-full bg-accent text-ink" : "size-4 rounded-full border border-dashed border-white/30"}>

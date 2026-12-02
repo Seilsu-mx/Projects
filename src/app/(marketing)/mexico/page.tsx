@@ -25,9 +25,9 @@ export default function MexicoPage() {
 
       <Section>
         <SectionHeading eyebrow="Legal structures" title="Four common entity types." description="A short orientation, not legal advice. Your final structure is always validated by an authorized professional based on your full information." />
-        <div className="mt-12 grid gap-4 md:grid-cols-2">
+        <div data-reveal="stagger" className="mt-12 grid gap-4 md:grid-cols-2">
           {mexico.entityTypes.map((e) => (
-            <article key={e.code} className="flex flex-col rounded-[var(--radius-xl)] border border-line bg-white p-7 shadow-soft">
+            <article key={e.code} data-spotlight className="flex flex-col rounded-[var(--radius-xl)] border border-line bg-white p-7 shadow-soft transition-[box-shadow,translate] duration-500 ease-[var(--ease-spring)] hover:-translate-y-1 hover:shadow-card">
               <div className="flex items-start justify-between gap-4">
                 <div>
                   <h3 className="text-[22px] font-semibold tracking-[-0.025em]">{e.shortName}</h3>
@@ -57,7 +57,7 @@ export default function MexicoPage() {
       <Section tone="mist">
         <div className="grid gap-12 lg:grid-cols-[1fr_1.4fr] lg:gap-20">
           <SectionHeading eyebrow="What we check" title="The details that slow companies down — surfaced early." description="When any of these apply to your case, it is routed to manual professional review before anything is filed." />
-          <ul className="grid gap-3 sm:grid-cols-2">
+          <ul data-reveal="stagger" className="grid gap-3 sm:grid-cols-2">
             {mexico.reviewTriggers.map((t) => (
               <li key={t.key} className="rounded-[var(--radius-lg)] border border-line bg-white p-5">
                 <AlertTriangle className="size-4 text-amber-600" strokeWidth={1.8} />
@@ -70,7 +70,7 @@ export default function MexicoPage() {
       </Section>
 
       <Section>
-        <div className="flex flex-col justify-between gap-8 rounded-[var(--radius-xl)] border border-line p-8 md:flex-row md:items-center md:p-10">
+        <div data-reveal="up" className="flex flex-col justify-between gap-8 rounded-[var(--radius-xl)] border border-line p-8 md:flex-row md:items-center md:p-10">
           <div>
             <p className="eyebrow">Beyond Mexico</p>
             <h2 className="mt-3 text-[26px] font-semibold tracking-[-0.03em]">Built to be global from day one.</h2>

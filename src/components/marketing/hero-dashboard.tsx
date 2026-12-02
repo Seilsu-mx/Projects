@@ -4,6 +4,10 @@ import { ActorTag } from "@/components/workflow/labels";
 import type { StepActor } from "@/config/markets/types";
 import { cn } from "@/lib/utils";
 
+// Load choreography (ms), timed after the dashboard itself rises in.
+const T = { rows: 1150, segs: 1350, toast: 2100 };
+const v = (vars: Record<string, string | number>) => vars as React.CSSProperties;
+
 type Row = { title: string; actor: StepActor; status: "done" | "active" | "waiting" | "todo"; meta: string };
 
 const rows: Row[] = [
@@ -106,14 +110,16 @@ export function HeroDashboard() {
               </div>
               <div className="mt-2 grid grid-cols-12 gap-1">
                 {Array.from({ length: 12 }).map((_, i) => (
-                  <span key={i} className={cn("h-1.5 rounded-full", i < 4 ? "bg-ink" : i === 4 ? "bg-accent" : "bg-line")} />
+                  <span key={i} className="h-1.5 overflow-hidden rounded-full bg-line">
+                    {i <= 4 && <span className={cn("intro-seg block h-full rounded-full", i < 4 ? "bg-ink" : "bg-accent")} style={v({ "--i": i, "--d": `${T.segs}ms` })} />}
+                  </span>
                 ))}
               </div>
             </div>
 
             <ol className="mt-5 divide-y divide-line-2 rounded-xl border border-line-2">
-              {rows.map((r) => (
-                <li key={r.title} className={cn("flex items-center gap-3 px-3.5 py-3", r.status === "active" && "bg-[#fbfef6]")}>
+              {rows.map((r, i) => (
+                <li key={r.title} className={cn("intro-row flex items-center gap-3 px-3.5 py-3", r.status === "active" && "bg-[#fbfef6]")} style={v({ "--i": i, "--d": `${T.rows}ms` })}>
                   <StatusIcon status={r.status} />
                   <div className="min-w-0 flex-1">
                     <p className={cn("truncate text-[13px] font-medium", r.status === "todo" && "text-slate")}>{r.title}</p>
@@ -154,7 +160,7 @@ export function HeroDashboard() {
       </div>
 
       {/* Floating notification */}
-      <div className="absolute -bottom-6 -left-3 hidden w-72 rounded-xl border border-line bg-white/95 p-3.5 shadow-float backdrop-blur md:block lg:-left-8">
+      <div style={v({ "--d": `${T.toast}ms` })} className="intro-toast absolute -bottom-6 -left-3 hidden w-72 rounded-xl border border-line bg-white/95 p-3.5 shadow-float backdrop-blur md:block lg:-left-8">
         <div className="flex items-start gap-3">
           <span className="grid size-8 shrink-0 place-items-center rounded-lg border border-amber-200 bg-amber-50 text-amber-700">
             <Loader2 className="size-3.5 animate-spin [animation-duration:2.4s]" />

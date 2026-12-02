@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { GeistSans } from "geist/font/sans";
 import { GeistMono } from "geist/font/mono";
+import { MotionRuntime, motionBootScript } from "@/components/motion/motion-runtime";
 import { siteConfig } from "@/config/site";
 import "./globals.css";
 
@@ -25,8 +26,14 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={`${GeistSans.variable} ${GeistMono.variable}`}>
-      <body className="min-h-dvh bg-paper text-ink antialiased">{children}</body>
+    <html lang="en" className={`${GeistSans.variable} ${GeistMono.variable}`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: motionBootScript }} />
+      </head>
+      <body className="min-h-dvh bg-paper text-ink antialiased">
+        {children}
+        <MotionRuntime />
+      </body>
     </html>
   );
 }

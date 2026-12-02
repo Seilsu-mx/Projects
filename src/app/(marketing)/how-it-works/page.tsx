@@ -4,6 +4,7 @@ import { CtaBand } from "@/components/marketing/cta-band";
 import { PageHero, Section } from "@/components/marketing/section";
 import { ActorTag, ModeTag, actorMeta } from "@/components/workflow/labels";
 import { mexico } from "@/config/markets/mexico";
+import { SplitWords, delay } from "@/components/motion/split-words";
 import type { StepActor } from "@/config/markets/types";
 
 export const metadata: Metadata = { title: "How it works", description: "The full incorporation process in Mexico, stage by stage, with who does what." };
@@ -36,15 +37,15 @@ export default function HowItWorksPage() {
           {phases.map((p) => (
             <div key={p.n} className="grid gap-8 lg:grid-cols-[320px_1fr] lg:gap-16">
               <div className="lg:sticky lg:top-24 lg:self-start">
-                <span className="font-mono text-sm text-slate-2">{p.n}</span>
-                <h2 className="mt-2 text-h2 font-semibold">{p.title}</h2>
-                <p className="mt-4 text-[16px] leading-relaxed text-slate">{p.body}</p>
+                <span data-reveal="fade" className="font-mono text-sm text-slate-2">{p.n}</span>
+                <h2 data-reveal="words" className="mt-2 text-h2 font-semibold"><SplitWords>{p.title}</SplitWords></h2>
+                <p data-reveal="up" style={delay(150)} className="mt-4 text-[16px] leading-relaxed text-slate">{p.body}</p>
               </div>
-              <ol className="space-y-3">
+              <ol data-reveal="stagger" className="space-y-3">
                 {p.stages.map((k) => {
                   const s = byKey[k];
                   return (
-                    <li key={k} className="rounded-[var(--radius-lg)] border border-line bg-white p-6 shadow-soft transition-shadow hover:shadow-card">
+                    <li key={k} data-spotlight className="rounded-[var(--radius-lg)] border border-line bg-white p-6 shadow-soft transition-[box-shadow,translate] duration-500 ease-[var(--ease-spring)] hover:-translate-y-0.5 hover:shadow-card">
                       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                         <span className="grid size-7 place-items-center rounded-full border border-line font-mono text-[11px]">{s.order}</span>
                         <h3 className="flex-1 text-[17px] font-semibold tracking-[-0.015em]">{s.title}</h3>
