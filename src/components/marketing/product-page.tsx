@@ -46,14 +46,14 @@ export function ProductPage({ brand, title, description, features, included, not
       </PageHero>
 
       {visual && (
-        <div className="container-page -mt-px pt-16">{visual}</div>
+        <div data-reveal="scale" className="container-page -mt-px pt-16">{visual}</div>
       )}
 
       <Section>
-        <div className="grid gap-px overflow-hidden rounded-[var(--radius-xl)] border border-line bg-line md:grid-cols-2 lg:grid-cols-3">
+        <div data-reveal="stagger" className="grid gap-px overflow-hidden rounded-[var(--radius-xl)] border border-line bg-line md:grid-cols-2 lg:grid-cols-3">
           {features.map(({ Icon, title, body }) => (
-            <div key={title} className="bg-white p-7">
-              <span className="grid size-10 place-items-center rounded-xl border border-line shadow-soft">
+            <div key={title} data-spotlight className="group bg-white p-7">
+              <span className="grid size-10 place-items-center rounded-xl border border-line bg-white shadow-soft transition-transform duration-500 ease-[var(--ease-spring)] group-hover:-translate-y-0.5 group-hover:rotate-[-6deg]">
                 <Icon className="size-[18px]" strokeWidth={1.6} />
               </span>
               <h3 className="mt-6 text-[16px] font-semibold tracking-[-0.015em]">{title}</h3>
@@ -67,7 +67,7 @@ export function ProductPage({ brand, title, description, features, included, not
         <div className="grid gap-12 lg:grid-cols-2 lg:gap-20">
           <div>
             <SectionHeading eyebrow="Scope" title="What’s included — and what isn’t." description="Clear boundaries build trust. Here is exactly where our coordination starts and stops." />
-            <div className="mt-10 grid gap-6 sm:grid-cols-2">
+            <div data-reveal="up" style={{ "--d": "250ms" } as React.CSSProperties} className="mt-10 grid gap-6 sm:grid-cols-2">
               <div>
                 <p className="mb-3 text-[13px] font-semibold">Included</p>
                 <ul className="space-y-2.5">
@@ -91,10 +91,10 @@ export function ProductPage({ brand, title, description, features, included, not
             </div>
           </div>
           <div>
-            <p className="eyebrow mb-4">{stagesTitle}</p>
-            <ol className="overflow-hidden rounded-[var(--radius-lg)] border border-line bg-white shadow-soft">
+            <p data-reveal="fade" className="eyebrow mb-4">{stagesTitle}</p>
+            <ol data-reveal="stagger" className="overflow-hidden rounded-[var(--radius-lg)] border border-line bg-white shadow-soft">
               {stages.map((s) => (
-                <li key={s.key} className="border-b border-line-2 px-5 py-4 last:border-0">
+                <li key={s.key} className="border-b border-line-2 px-5 py-4 transition-colors last:border-0 hover:bg-mist-2">
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                     <span className="font-mono text-[11px] text-slate-2">{String(s.order).padStart(2, "0")}</span>
                     <span className="flex-1 text-[14.5px] font-medium">{s.title}</span>

@@ -22,7 +22,7 @@ export default function FaqPage() {
           </nav>
           <div className="space-y-16">
             {faqGroups.map((g) => (
-              <div key={g.title} id={slug(g.title)} className="scroll-mt-24">
+              <div key={g.title} id={slug(g.title)} data-reveal="up" className="scroll-mt-24">
                 <h2 className="text-[13px] font-medium text-slate">{g.title}</h2>
                 <Accordion type="single" collapsible className="mt-2 border-t border-line">
                   {g.items.map((it, i) => (

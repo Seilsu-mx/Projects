@@ -55,6 +55,7 @@ export function SiteHeader() {
         scrolled || productsOpen ? "border-line bg-white/80 backdrop-blur-xl backdrop-saturate-150" : "border-transparent bg-white/0",
       )}
     >
+      <span aria-hidden className="scroll-progress pointer-events-none absolute inset-x-0 bottom-[-1px] h-[2px] bg-accent" />
       <div className="container-page flex h-16 items-center justify-between gap-6">
         <div className="flex items-center gap-10">
           <LogoLink />
@@ -160,9 +161,9 @@ export function SiteHeader() {
                 </div>
                 <nav aria-label="Mobile" className="container-page">
                   <p className="eyebrow mt-2 mb-2">Products</p>
-                  <ul className="divide-y divide-line-2 border-y border-line-2">
-                    {productNav.map((item) => (
-                      <li key={item.href}>
+                  <ul className="menu-cascade divide-y divide-line-2 border-y border-line-2">
+                    {productNav.map((item, i) => (
+                      <li key={item.href} style={{ "--i": i } as React.CSSProperties}>
                         <Link href={item.href} className="flex items-center justify-between py-3.5">
                           <span>
                             <span className="block text-[15px] font-medium">{item.title}</span>
@@ -173,16 +174,16 @@ export function SiteHeader() {
                       </li>
                     ))}
                   </ul>
-                  <ul className="mt-4 grid grid-cols-2 gap-1">
-                    {[...mainNav, { title: "About", href: "/about" }, { title: "Contact", href: "/contact" }].map((item) => (
-                      <li key={item.href}>
+                  <ul className="menu-cascade mt-4 grid grid-cols-2 gap-1">
+                    {[...mainNav, { title: "About", href: "/about" }, { title: "Contact", href: "/contact" }].map((item, i) => (
+                      <li key={item.href} style={{ "--i": i + 3 } as React.CSSProperties}>
                         <Link href={item.href} className="block rounded-md py-2.5 text-[15px] font-medium">
                           {item.title}
                         </Link>
                       </li>
                     ))}
                   </ul>
-                  <div className="mt-6 grid gap-2">
+                  <div className="menu-cascade mt-6 grid gap-2" style={{ "--i": 0 } as React.CSSProperties}>
                     <Button asChild size="lg">
                       <Link href="/sign-up">Start your company</Link>
                     </Button>

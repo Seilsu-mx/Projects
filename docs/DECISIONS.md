@@ -42,3 +42,6 @@ Fixed-window limiter keyed by hashed IP per action (sign-in, sign-up, reset, con
 
 ### ADR-012 — Prisma 6 (not 7)
 Prisma 7 changes configuration and requires driver adapters; Prisma 6 is stable and fully supported by `@auth/prisma-adapter`. Revisit when upgrading.
+
+### ADR-013 — Motion system without an animation library
+Load, scroll and interaction animations use CSS (keyframes, transitions, scroll-driven `animation-timeline`) plus one ~2 KB client island (`MotionRuntime`, an IntersectionObserver + delegated pointer listener). No Framer Motion/GSAP: zero new dependencies, pages stay server components, and everything animates only `transform`/`opacity`/`filter`. Load animations are CSS-only so they never wait for hydration (LCP). Scroll reveals pre-hide content only when an inline boot script confirms motion is allowed, with a 3 s failsafe, so reduced-motion and no-JS visitors always see everything. Details in `docs/MOTION.md`.

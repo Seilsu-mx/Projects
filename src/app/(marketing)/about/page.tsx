@@ -23,7 +23,7 @@ export default function AboutPage() {
       <Section>
         <div className="grid gap-12 lg:grid-cols-2 lg:gap-20">
           <SectionHeading eyebrow="Mission" title="Make establishing a business abroad feel like opening a fintech account." />
-          <div className="space-y-5 text-[17px] leading-relaxed text-slate">
+          <div data-reveal="stagger" style={{ "--d": "200ms" } as React.CSSProperties} className="space-y-5 text-[17px] leading-relaxed text-slate">
             <p>Founders, investors and international companies should be able to establish a legal presence in a new country without coordinating a dozen providers across languages, time zones and paperwork.</p>
             <p>We bring the process into one guided platform: structure, verification, incorporation, registrations, banking assistance and ongoing compliance — with every step visible and every cost itemized.</p>
           </div>
@@ -31,9 +31,9 @@ export default function AboutPage() {
       </Section>
       <Section tone="mist">
         <SectionHeading eyebrow="Principles" title="How we build." />
-        <div className="mt-12 grid gap-4 md:grid-cols-2">
+        <div data-reveal="stagger" className="mt-12 grid gap-4 md:grid-cols-2">
           {principles.map((p, i) => (
-            <div key={p.t} className="rounded-[var(--radius-xl)] border border-line bg-white p-7">
+            <div key={p.t} data-spotlight className="rounded-[var(--radius-xl)] border border-line bg-white p-7 transition-[box-shadow,translate] duration-500 ease-[var(--ease-spring)] hover:-translate-y-1 hover:shadow-card">
               <span className="font-mono text-xs text-slate-2">0{i + 1}</span>
               <h3 className="mt-4 text-[18px] font-semibold tracking-[-0.02em]">{p.t}</h3>
               <p className="mt-2 text-[15px] leading-relaxed text-slate">{p.b}</p>
@@ -42,7 +42,7 @@ export default function AboutPage() {
         </div>
       </Section>
       <Section>
-        <div className="rounded-[var(--radius-xl)] border border-line p-8 md:p-10">
+        <div data-reveal="up" className="rounded-[var(--radius-xl)] border border-line p-8 md:p-10">
           <p className="eyebrow">What we are not</p>
           <p className="mt-4 max-w-3xl text-[17px] leading-relaxed">{siteConfig.legalDisclaimer}</p>
         </div>
