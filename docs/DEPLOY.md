@@ -5,10 +5,18 @@
 3. In **Settings → Environment Variables** add:
    - `AUTH_SECRET` — any long random string (`openssl rand -base64 32`).
    - `SHOW_DEV_EMAIL_LINKS=true` — preview only: emails are mocked, so confirmation/reset links are shown on screen.
-   - Optionally `NEXT_PUBLIC_SITE_URL` — only needed once a custom domain is connected. Until then, links in emails use the Vercel production domain automatically.
+   - `SUPER_ADMIN_EMAILS` — comma-separated emails that become Super admin when they sign in (creates the first staff account; the dev seed never runs in production). Sign up with that email, confirm it, sign in, and you land in `/mx/admin`.
+   - `NEXT_PUBLIC_SITE_URL=https://landit.global` — once the domain is connected. Until then, links in emails use the Vercel production domain automatically.
 4. Deploy. The build runs `prisma migrate deploy` automatically when a database URL is found. If you added `AUTH_SECRET` after the first deploy, use **Deployments → ⋯ → Redeploy** so it takes effect.
 
 Notes
 - Mock document storage writes to the local filesystem, which is not persistent on Vercel. Uploaded files in a preview can disappear; the S3 adapter fixes this (Phase 2/4).
 - Remove `SHOW_DEV_EMAIL_LINKS` before real customers use the site, and configure a real email provider.
-- Custom domain and email are connected last (see ROADMAP).
+- Contact email is connected last (see ROADMAP).
+
+## Connecting landit.global
+1. Vercel → project **projects** → **Settings → Domains** → add `landit.global` and `www.landit.global`. Choose to redirect `www` to the apex.
+2. Vercel shows the DNS records to create. At your registrar, either point the nameservers to Vercel, or add an `A` record for `@` with the value Vercel shows (typically `76.76.21.21`) and a `CNAME` for `www` → `cname.vercel-dns.com`. Use exactly what the Domains screen lists.
+3. Wait until Vercel shows **Valid Configuration** (HTTPS is issued automatically).
+4. Add `NEXT_PUBLIC_SITE_URL=https://landit.global` (Production) and redeploy.
+5. Check: `https://landit.global` redirects to `/mx`; `https://landit.global/pricing` redirects to `/mx/pricing`.

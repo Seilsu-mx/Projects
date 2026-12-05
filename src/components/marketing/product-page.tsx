@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/routing/link";
 import { ArrowRight, Check, X } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";

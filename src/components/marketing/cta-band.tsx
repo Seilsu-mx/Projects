@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/routing/link";
 import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SplitWords, delay } from "@/components/motion/split-words";

@@ -9,12 +9,13 @@ export const actorMeta: Record<StepActor, { label: string; description: string; 
   authority: { label: "Authority", description: "Decided by a government authority.", Icon: Building, className: "border-amber-200 bg-amber-50 text-amber-800" },
 };
 
-export function ActorTag({ actor, className }: { actor: StepActor; className?: string }) {
+export function ActorTag({ actor, className, audience = "customer" }: { actor: StepActor; className?: string; audience?: "customer" | "staff" }) {
   const m = actorMeta[actor];
+  const label = audience === "staff" && actor === "customer" ? "Customer" : m.label;
   return (
     <span className={cn("inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11.5px] font-medium leading-5", m.className, className)}>
       <m.Icon className="size-3" strokeWidth={2} />
-      {m.label}
+      {label}
     </span>
   );
 }

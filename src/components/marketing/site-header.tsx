@@ -1,8 +1,8 @@
 "use client";
 
 import * as React from "react";
-import Link from "next/link";
-import { usePathname } from "next/navigation";
+import Link from "@/components/routing/link";
+import { useMarketPathname } from "@/components/routing/market-context";
 import * as Dialog from "@radix-ui/react-dialog";
 import { ArrowRight, ArrowUpRight, Building2, ChevronDown, Landmark, Menu, ShieldCheck, X } from "lucide-react";
 import { LogoLink } from "@/components/brand/logo";
@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils";
 const productIcons = { "/business": Building2, "/banking": Landmark, "/compliance": ShieldCheck } as const;
 
 export function SiteHeader() {
-  const pathname = usePathname();
+  const pathname = useMarketPathname();
   const [scrolled, setScrolled] = React.useState(false);
   const [productsOpen, setProductsOpen] = React.useState(false);
   const [mobileOpen, setMobileOpen] = React.useState(false);

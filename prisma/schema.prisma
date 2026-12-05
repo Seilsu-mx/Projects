@@ -264,6 +264,7 @@ model CaseStage {
   nextAction        String?
   /// Required to move a requiresEvidence stage to COMPLETED (enforced in service layer).
   evidenceDocumentId String?
+  completedAt       DateTime?
   updatedById       String?
   updatedAt         DateTime    @updatedAt
 
@@ -331,6 +332,9 @@ model Document {
   expiresOn       DateTime?
   rejectionReason String?
   replacementRequestedAt DateTime?
+  /// Evidence uploaded by staff for a workflow stage (e.g. notarial deed, registry receipt).
+  stageKey        String?
+  uploadedById    String?
   uploadedAt      DateTime?
   createdAt       DateTime       @default(now())
   updatedAt       DateTime       @updatedAt
@@ -364,6 +368,8 @@ model Provider {
   pricing       Json? // contracted pricing
   availability  String?
   verifiedAt    DateTime?
+  verifiedById  String?
+  notes         String?
   active        Boolean  @default(false)
   createdAt     DateTime @default(now())
 
@@ -399,6 +405,7 @@ model PricingPackage {
   code       String // BASIC | PROFESSIONAL | PREMIUM
   name       String
   summary    String
+  footnote   String? // shown with an asterisk next to the price
   includes   String[]
   featured   Boolean  @default(false)
   active     Boolean  @default(true)
@@ -422,8 +429,12 @@ enum FeeKind {
 model PriceComponent {
   id          String   @id @default(cuid())
   packageId   String?
+  /// Set for market-wide pass-through estimates (packageId null).
+  marketCode  String?
   kind        FeeKind
   label       String
+  description String?
+  sortOrder   Int      @default(0)
   currency    String
   amountMinor Int? // fixed amount
   lowMinor    Int? // estimate range for pass-through costs

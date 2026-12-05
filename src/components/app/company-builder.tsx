@@ -7,6 +7,7 @@ import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field } from "@/components/ui/label";
 import { Input, Select, Textarea } from "@/components/ui/input";
 import { useRouter } from "next/navigation";
+import { useMarketHref } from "@/components/routing/market-context";
 import type { MarketDefinition } from "@/config/markets/types";
 import { isForeign, reviewFlagsFor, validateCompany, type CompanyDraft, type Holder } from "@/lib/domain/company-rules";
 import { saveCompany } from "@/server/actions/customer";
@@ -19,6 +20,7 @@ const services = ["Tax registration (RFC)", "e.firma appointment", "Banking assi
 
 export function CompanyBuilder({ market, initial }: { market: MarketDefinition; initial: CompanyDraft }) {
   const router = useRouter();
+  const mhref = useMarketHref();
   const [s, setS] = React.useState<State>(initial);
   const [savedAt, setSavedAt] = React.useState<string | null>(null);
   const [error, setError] = React.useState<string | null>(null);
@@ -34,7 +36,7 @@ export function CompanyBuilder({ market, initial }: { market: MarketDefinition; 
         setS((v) => ({ ...v, holders: v.holders.map((h) => ({ ...h, id: map[h.id] ?? h.id })), legalRep: map[v.legalRep] ?? v.legalRep }));
       }
       setSavedAt(new Date().toLocaleTimeString());
-      if (submit) router.push("/app?submitted=1");
+      if (submit) router.push(mhref("/app?submitted=1"));
     });
   const save = () => persist(false);
 

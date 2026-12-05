@@ -40,6 +40,8 @@ export type DocumentCategoryDefinition = { key: string; label: string; descripti
 
 export type MarketDefinition = {
   code: string; // ISO 3166-1 alpha-2
+  /** URL prefix for this market, e.g. "mx" → landit.global/mx. Lowercase, unique. See ADR-014. */
+  slug: string;
   name: string;
   brand: string; // e.g. "LAND IT Mexico"
   status: "live" | "planned";

@@ -4,8 +4,8 @@ import type { CurrencyCode } from "./markets/types";
  * Pricing catalog (Mexico).
  *
  * Prices are NOT hardcoded into UI components. Pages read from a catalog
- * (this file today; the PricingPackage / PriceComponent tables managed from
- * /admin/pricing in Phase 3). While `isSample` is true the UI shows a
+ * (PricingPackage / PriceComponent rows edited in /mx/admin/pricing; this file
+ * seeds those rows and is the fallback when no database is reachable). While `isSample` is true the UI shows a
  * "sample pricing" notice. All amounts are in minor units (cents).
  */
 export type Money = Partial<Record<CurrencyCode, number>>;
@@ -98,4 +98,10 @@ export const pricingCatalog = {
   ] satisfies ThirdPartyEstimate[],
 } as const;
 
-export type PricingCatalog = typeof pricingCatalog;
+/** Shape consumed by the UI. Built from the database (admin-editable) with this file as fallback. */
+export type PricingCatalog = {
+  isSample: boolean;
+  marketCode: string;
+  packages: { code: string; name: string; summary: string; serviceFee: Money; includes: string[]; footnote?: string; featured?: boolean }[];
+  thirdParty: { kind: Exclude<FeeKind, "service_fee">; label: string; description: string; low: Money; high: Money; per?: "case" | "document" | "foreign_shareholder"; billedAtCost: true }[];
+};

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/routing/link";
 import { Wordmark } from "@/components/brand/logo";
 import { InstagramIcon, LinkedInIcon, XIcon } from "@/components/brand/social-icons";
 import { footerNav, siteConfig } from "@/config/site";
