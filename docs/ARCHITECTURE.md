@@ -6,10 +6,12 @@ LAND IT. is one Next.js application containing three surfaces that share a desig
 
 | Surface | Routes | Audience | Rendering |
 | --- | --- | --- | --- |
-| Marketing site | `/`, `/mexico`, `/business`, `/banking`, `/compliance`, `/pricing`, `/how-it-works`, `/about`, `/contact`, `/faq`, `/legal/*` | Public | Static (SSG) |
-| Auth | `/sign-in`, `/sign-up`, `/forgot-password`, `/reset-password`, `/verify-email` | Public | Dynamic |
-| Customer app | `/app/**` | `CUSTOMER` | Dynamic, auth-guarded |
-| Admin | `/admin/**` | Staff roles | Dynamic, auth + permission-guarded |
+| Marketing site | `/mx`, `/mx/mexico`, `/mx/business`, `/mx/banking`, `/mx/compliance`, `/mx/pricing`, `/mx/how-it-works`, `/mx/about`, `/mx/contact`, `/mx/faq`, `/mx/legal/*` | Public | Static (SSG per market) |
+| Auth | `/mx/sign-in`, `/mx/sign-up`, `/mx/forgot-password`, `/mx/reset-password`, `/mx/verify-email` | Public | Dynamic |
+| Customer app | `/mx/app/**` | `CUSTOMER` | Dynamic, auth-guarded |
+| Admin | `/mx/admin/**` | Staff roles | Dynamic, auth + permission-guarded, data scoped to the market |
+
+Every user-facing route lives under a **market prefix** (`landit.global/mx/…`), implemented as the `src/app/[market]/` segment. `/` redirects to `/mx`; unprefixed legacy paths (`/pricing`, `/app`) redirect permanently to `/mx/…`. Internal links use `@/components/routing/link` (prefixes automatically) and server code uses `mpath()` from `src/server/market.ts`. See ADR-014.
 
 A single deployable keeps Phase 1–3 velocity high. The boundary is enforced by route groups, layouts and guards — not by separate repos — so the admin can later be split out (e.g. `admin.landit…`) without rewriting (ADR-002).
 
@@ -51,7 +53,7 @@ src/
     auth/                  # rbac.ts (pure), password.ts, tokens.ts
     integrations/          # ports (types.ts) + MOCK adapters (index.ts)
     validation/            # zod schemas shared by client & server
-    sample-data/           # DEVELOPMENT SAMPLE DATA for app/admin screens
+    domain/                # pure business rules (company rules, provider kinds, statuses)
     db.ts rate-limit.ts utils.ts
   server/
     actions/               # server actions (auth, contact)
@@ -82,10 +84,10 @@ Each workflow stage carries:
 
 ## Request flow & authorization
 
-1. `middleware.ts` (edge) uses `auth.config.ts` to block unauthenticated access to `/app` and `/admin`, and to bounce non-staff away from `/admin`.
+1. `middleware.ts` (edge) resolves the market prefix (redirecting `/` and unprefixed paths), sets the `x-landit-market` request header, blocks unauthenticated access to `/{market}/app` and `/{market}/admin`, and bounces non-staff away from admin.
 2. Layouts call `requireUser()` / `requireStaff()` (Node) — middleware is never the only check.
 3. Pages and server actions call `requirePermission("…")` against the RBAC matrix in `src/lib/auth/rbac.ts`.
-4. Data access will move into `src/server/<domain>/` services that take the session user and scope queries (customers see only their own records; PROVIDER sees only assigned cases).
+4. Data access lives in `src/server/customer/*` (scoped to the session user) and `src/server/admin/*` (scoped to the market in the URL). Admin mutations are in `src/server/actions/admin.ts`: each re-checks its permission, writes an `AuditLog` row and, when a case is touched, a `CaseEvent` (the case activity feed).
 
 ## API-first for mobile (Phase 6)
 

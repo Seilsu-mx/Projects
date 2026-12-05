@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/routing/link";
 import { Layers } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/app/page-header";

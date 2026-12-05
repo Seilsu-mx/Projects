@@ -1,8 +1,8 @@
 "use client";
 
 import * as React from "react";
-import Link from "next/link";
-import { usePathname } from "next/navigation";
+import Link from "@/components/routing/link";
+import { useMarketPathname } from "@/components/routing/market-context";
 import * as Dialog from "@radix-ui/react-dialog";
 import {
   BarChart3, Briefcase, Building2, CreditCard, FileStack, FolderOpen, Home, Layers, LifeBuoy, ListChecks, LogOut, Menu,
@@ -69,7 +69,7 @@ export function DashboardShell({
   roleLabel: string;
   children: React.ReactNode;
 }) {
-  const pathname = usePathname();
+  const pathname = useMarketPathname();
   const [open, setOpen] = React.useState(false);
   React.useEffect(() => setOpen(false), [pathname]);
   const groups = variant === "app" ? appNav : adminNav;

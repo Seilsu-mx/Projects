@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/routing/link";
 import { cn } from "@/lib/utils";
 
 /**

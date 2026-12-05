@@ -1,6 +1,6 @@
 "use server";
 
-import { createHash, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { integrations } from "@/lib/integrations";
@@ -12,6 +12,8 @@ import { audit } from "@/server/audit";
 import { currentUserOrNull } from "@/server/guards";
 import { getActiveCompany, getOrCreateCustomer } from "@/server/customer/queries";
 import { caseReference } from "@/server/customer/reference";
+import { mpath } from "@/server/market";
+import { readUpload } from "@/server/uploads";
 
 type Result = { ok: boolean; message?: string; errors?: Record<string, string> };
 
@@ -89,7 +91,7 @@ async function completeOnboardingImpl(data: Record<string, string>): Promise<Res
     });
   });
   await audit({ actorId: user.id, action: "onboarding.completed", entityType: "Customer", entityId: customer.id });
-  revalidatePath("/app", "layout");
+  revalidatePath(await mpath("/app"), "layout");
   return { ok: true };
 }
 
@@ -193,33 +195,23 @@ async function saveCompanyImpl(input: CompanyDraft, submit: boolean): Promise<Re
   });
 
   await audit({ actorId: user.id, action: submit ? "company.submitted" : "company.saved", entityType: "Company", entityId: company!.id });
-  revalidatePath("/app", "layout");
+  revalidatePath(await mpath("/app"), "layout");
   return { ok: true, reference, idMap };
 }
 
 /* ───────────── Documents ───────────── */
-
-const ALLOWED: Record<string, number[]> = {
-  "application/pdf": [0x25, 0x50, 0x44, 0x46], // %PDF
-  "image/png": [0x89, 0x50, 0x4e, 0x47],
-  "image/jpeg": [0xff, 0xd8, 0xff],
-};
-const MAX_BYTES = 10 * 1024 * 1024;
 
 async function uploadDocumentImpl(_: Result, formData: FormData): Promise<Result> {
   const user = await customerUser();
   if (!user) return { ok: false, message: "Your session has ended. Please sign in again." };
   if (!rateLimit(`upload:${user.id}`, 30, 10 * 60_000).ok) return { ok: false, message: "Too many uploads. Try again in a few minutes." };
 
-  const file = formData.get("file");
+  const upload = await readUpload(formData.get("file"));
   const documentId = String(formData.get("documentId") ?? "");
   const newCategory = String(formData.get("category") ?? "");
   const newLabel = String(formData.get("label") ?? "").trim().slice(0, 120);
-  if (!(file instanceof File) || file.size === 0) return { ok: false, message: "Choose a file to upload." };
-  if (file.size > MAX_BYTES) return { ok: false, message: "Files must be 10 MB or smaller." };
-  const buf = Buffer.from(await file.arrayBuffer());
-  const type = Object.entries(ALLOWED).find(([, magic]) => magic.every((b, i) => buf[i] === b))?.[0];
-  if (!type) return { ok: false, message: "Upload a PDF, PNG or JPG file." };
+  if (!upload.ok) return { ok: false, message: upload.message };
+  const { buf, type } = upload;
 
   const company = await getActiveCompany(user.id);
   if (!company) return { ok: false, message: "Complete onboarding before uploading documents." };
@@ -242,16 +234,16 @@ async function uploadDocumentImpl(_: Result, formData: FormData): Promise<Result
       storageKey: key,
       mimeType: type,
       sizeBytes: buf.length,
-      sha256: createHash("sha256").update(buf).digest("hex"),
-      originalName: file.name.slice(0, 200),
+      sha256: upload.sha256,
+      originalName: upload.name,
       status: "UPLOADED",
       uploadedAt: new Date(),
       rejectionReason: null,
     },
   });
   await audit({ actorId: user.id, action: doc.storageKey ? "document.replaced" : "document.uploaded", entityType: "Document", entityId: doc.id, metadata: { size: buf.length, type } });
-  revalidatePath("/app/documents");
-  revalidatePath("/app");
+  revalidatePath(await mpath("/app/documents"));
+  revalidatePath(await mpath("/app"));
   return { ok: true, message: "Uploaded. Your case team will review it." };
 }
 

@@ -10,6 +10,8 @@ const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? (vercelHost ? `https://${ver
 
 export const siteConfig = {
   name: "LAND IT.",
+  /** Production domain. Markets live under a prefix: landit.global/mx (ADR-014). */
+  domain: "landit.global",
   tagline: "Don’t just enter a market. Land your business.",
   description:
     "Launch your Mexican company remotely with one platform for incorporation, banking assistance, and ongoing compliance.",

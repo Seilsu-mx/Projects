@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import Link from "next/link";
+import Link from "@/components/routing/link";
 import { ArrowRight, Check, Info, Minus, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { PricingCatalog } from "@/config/pricing";

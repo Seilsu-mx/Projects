@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useActionState } from "react";
-import Link from "next/link";
+import Link from "@/components/routing/link";
 import { Eye, EyeOff, MailCheck } from "lucide-react";
 import { Field } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";

@@ -17,6 +17,7 @@ export type Permission =
   | "documents:review"
   | "documents:read_sensitive"
   | "providers:manage"
+  | "providers:verify"
   | "pricing:manage"
   | "payments:read"
   | "payments:refund"
@@ -26,9 +27,9 @@ export type Permission =
   | "self:write";
 
 const matrix: Record<Role, Permission[]> = {
-  SUPER_ADMIN: ["admin:access", "customers:read", "customers:write", "cases:read", "cases:write", "documents:review", "documents:read_sensitive", "providers:manage", "pricing:manage", "payments:read", "payments:refund", "support:respond", "users:manage_roles"],
+  SUPER_ADMIN: ["admin:access", "customers:read", "customers:write", "cases:read", "cases:write", "documents:review", "documents:read_sensitive", "providers:manage", "providers:verify", "pricing:manage", "payments:read", "payments:refund", "support:respond", "users:manage_roles"],
   OPERATIONS: ["admin:access", "customers:read", "customers:write", "cases:read", "cases:write", "documents:read_sensitive", "providers:manage", "support:respond"],
-  LEGAL: ["admin:access", "customers:read", "cases:read", "cases:write", "documents:review", "documents:read_sensitive"],
+  LEGAL: ["admin:access", "customers:read", "cases:read", "cases:write", "documents:review", "documents:read_sensitive", "providers:verify"],
   FINANCE: ["admin:access", "customers:read", "payments:read", "payments:refund", "pricing:manage"],
   SUPPORT: ["admin:access", "customers:read", "cases:read", "support:respond"],
   PROVIDER: ["cases:read_assigned"],

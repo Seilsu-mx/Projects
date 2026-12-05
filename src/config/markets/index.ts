@@ -17,5 +17,9 @@ export function getMarket(code: string): MarketDefinition {
   return m;
 }
 
+export function getMarketBySlug(slug: string): MarketDefinition | undefined {
+  return Object.values(markets).find((m) => m.slug === slug);
+}
+
 export const defaultMarket = mexico;
 export type { MarketDefinition } from "./types";

@@ -1,5 +1,5 @@
 import { Badge } from "@/components/ui/badge";
-import type { DocStatus, StageStatus } from "@/lib/sample-data";
+import type { DocStatus, StageStatus } from "@/lib/domain/status";
 
 const stageMap: Record<StageStatus, { label: string; tone: "neutral" | "muted" | "success" | "warning" | "danger" | "info" | "accent" | "dark" }> = {
   NOT_STARTED: { label: "Not started", tone: "muted" },

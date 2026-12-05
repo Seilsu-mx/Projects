@@ -11,6 +11,7 @@ import { rateLimit } from "@/lib/rate-limit";
 import { audit } from "@/server/audit";
 import { currentUserOrNull } from "@/server/guards";
 import type { FormState } from "./auth";
+import { mpath } from "@/server/market";
 
 export async function updateProfileAction(_: FormState, formData: FormData): Promise<FormState> {
   const user = await currentUserOrNull();
@@ -19,7 +20,7 @@ export async function updateProfileAction(_: FormState, formData: FormData): Pro
   if (!parsed.success) return { errors: toFieldErrors(parsed.error) };
   await db.user.update({ where: { id: user.id }, data: { name: parsed.data.name } });
   await audit({ actorId: user.id, action: "user.profile_updated", entityType: "User", entityId: user.id });
-  revalidatePath("/app", "layout");
+  revalidatePath(await mpath("/app"), "layout");
   return { ok: true, message: "Profile saved." };
 }
 
@@ -38,7 +39,7 @@ export async function changePasswordAction(_: FormState, formData: FormData): Pr
   await db.user.update({ where: { id: user.id }, data: { passwordHash: await hashPassword(parsed.data.password), sessionVersion: { increment: 1 } } });
   await audit({ actorId: user.id, action: "auth.password_changed", entityType: "User", entityId: user.id });
   await signOut({ redirect: false });
-  redirect("/sign-in?reset=1");
+  redirect(await mpath("/sign-in?reset=1"));
 }
 
 export async function signOutEverywhereAction() {
@@ -47,5 +48,5 @@ export async function signOutEverywhereAction() {
     await db.user.update({ where: { id: user.id }, data: { sessionVersion: { increment: 1 } } });
     await audit({ actorId: user.id, action: "auth.sign_out_everywhere", entityType: "User", entityId: user.id });
   }
-  await signOut({ redirectTo: "/sign-in" });
+  await signOut({ redirectTo: await mpath("/sign-in") });
 }

@@ -7,6 +7,7 @@ import type { MarketDefinition } from "./types";
  */
 export const mexico: MarketDefinition = {
   code: "MX",
+  slug: "mx",
   name: "Mexico",
   brand: "LAND IT Mexico",
   status: "live",

@@ -32,8 +32,10 @@ export async function syncReferenceData(db: PrismaClient) {
     const pkg = await db.pricingPackage.upsert({
       where: { marketCode_code: { marketCode: mexico.code, code: p.code } },
       update: {},
-      create: { marketCode: mexico.code, code: p.code, name: p.name, summary: p.summary, includes: p.includes, featured: "featured" in p && !!p.featured },
+      create: { marketCode: mexico.code, code: p.code, name: p.name, summary: p.summary, includes: p.includes, featured: "featured" in p && !!p.featured, footnote: "footnote" in p ? p.footnote : null },
     });
+    // Footnote column added in Phase 3: backfill once, never overwrite an admin edit.
+    if ("footnote" in p && p.footnote && pkg.footnote == null) await db.pricingPackage.update({ where: { id: pkg.id }, data: { footnote: p.footnote } });
     if ((await db.priceComponent.count({ where: { packageId: pkg.id } })) === 0) {
       for (const [currency, amountMinor] of Object.entries(p.serviceFee)) {
         await db.priceComponent.create({ data: { packageId: pkg.id, kind: "SERVICE_FEE", label: "LAND IT. service fee", currency, amountMinor } });
@@ -41,6 +43,19 @@ export async function syncReferenceData(db: PrismaClient) {
     }
   }
 
+  // Market-wide pass-through estimates (one row per fee kind and currency), created once.
+  if ((await db.priceComponent.count({ where: { marketCode: mexico.code, packageId: null } })) === 0) {
+    const kinds = { notarial_fee: "NOTARIAL_FEE", government_fee: "GOVERNMENT_FEE", translation: "TRANSLATION", apostille: "APOSTILLE", third_party_professional: "THIRD_PARTY_PROFESSIONAL" } as const;
+    let sortOrder = 0;
+    for (const t of pricingCatalog.thirdParty) {
+      sortOrder += 10;
+      for (const currency of Object.keys(t.low) as (keyof typeof t.low)[]) {
+        await db.priceComponent.create({
+          data: { marketCode: mexico.code, kind: kinds[t.kind], label: t.label, description: t.description, currency, lowMinor: t.low[currency], highMinor: t.high[currency], per: t.per, billedAtCost: true, sortOrder },
+        });
+      }
+    }
+  }
 }
 
 // Run directly: `tsx prisma/reference-data.ts`

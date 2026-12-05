@@ -31,6 +31,8 @@ export const getActiveCase = cache(async (userId: string) => {
       stages: { include: { stage: true } },
       reviewFlags: { where: { resolvedAt: null } },
       caseManager: { select: { name: true } },
+      // Only notes staff chose to share; internal notes never reach the customer.
+      notes: { where: { internal: false }, orderBy: { createdAt: "desc" }, take: 20, select: { id: true, body: true, createdAt: true, author: { select: { name: true } } } },
     },
   });
   if (!c) return null;

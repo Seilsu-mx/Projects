@@ -7,6 +7,7 @@ import { Input, Select, Textarea } from "@/components/ui/input";
 import { FormAlert, SubmitButton } from "@/components/ui/form-bits";
 import { contactAction } from "@/server/actions/contact";
 import type { FormState } from "@/server/actions/auth";
+import Link from "@/components/routing/link";
 
 export function ContactForm() {
   const [state, action] = useActionState<FormState, FormData>(contactAction, {});
@@ -42,7 +43,7 @@ export function ContactForm() {
       </Field>
       <input type="text" name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden />
       <SubmitButton size="lg" pendingLabel="Sending">Send message</SubmitButton>
-      <p className="text-center text-[12.5px] text-slate">We use your details only to respond. See our <a href="/legal/privacy" className="underline underline-offset-2">Privacy Policy</a>.</p>
+      <p className="text-center text-[12.5px] text-slate">We use your details only to respond. See our <Link href="/legal/privacy" className="underline underline-offset-2">Privacy Policy</Link>.</p>
     </form>
   );
 }

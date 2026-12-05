@@ -15,16 +15,16 @@ docker compose up -d db         # or point DATABASE_URL at any PostgreSQL 14+
 npm install                     # runs prisma generate
 npm run db:migrate              # applies prisma/migrations
 npm run db:seed                 # market config + dev accounts
-npm run dev                     # http://localhost:3000
+npm run dev                     # http://localhost:3000 → redirects to /mx
 ```
 
 Dev accounts (created by the seed, development only — password is `SEED_PASSWORD`, default `landit-dev-2026`):
 
 | Email | Role | Lands on |
 | --- | --- | --- |
-| `customer@example.com` | CUSTOMER | `/app` |
-| `admin@example.com` | SUPER_ADMIN | `/admin` |
-| `support@example.com` | SUPPORT | `/admin` (restricted) |
+| `customer@example.com` | CUSTOMER | `/mx/app` |
+| `admin@example.com` | SUPER_ADMIN | `/mx/admin` |
+| `support@example.com` | SUPPORT | `/mx/admin` (restricted) |
 
 Emails are **mocked**: verification and reset links are printed to the server console. In `next dev`, they’re also shown on screen.
 

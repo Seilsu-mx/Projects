@@ -11,6 +11,7 @@ import { clientIpHash, rateLimit } from "@/lib/rate-limit";
 import { forgotPasswordSchema, resetPasswordSchema, signInSchema, signUpSchema, toFieldErrors, type FieldErrors } from "@/lib/validation/schemas";
 import { siteConfig } from "@/config/site";
 import { audit } from "@/server/audit";
+import { mpath } from "@/server/market";
 
 export type FormState = { ok?: boolean; message?: string; errors?: FieldErrors; devLink?: string };
 
@@ -28,7 +29,7 @@ async function sendVerification(email: string) {
   const { token, tokenHash } = createToken();
   await db.verificationToken.deleteMany({ where: { identifier: email } });
   await db.verificationToken.create({ data: { identifier: email, tokenHash, expires: new Date(Date.now() + VERIFY_TTL_MS) } });
-  const link = `${siteConfig.url}/verify-email?token=${token}&email=${encodeURIComponent(email)}`;
+  const link = `${siteConfig.url}${await mpath("/verify-email")}?token=${token}&email=${encodeURIComponent(email)}`;
   await integrations.email.send({
     to: email,
     subject: "Confirm your email for LAND IT.",
@@ -66,7 +67,7 @@ export async function signInAction(_: FormState, formData: FormData): Promise<Fo
   try {
     const user = await db.user.findUnique({ where: { email: parsed.data.email }, select: { role: true } });
     const fallback = user && user.role !== "CUSTOMER" && user.role !== "PROVIDER" ? "/admin" : "/app";
-    const safeCallback = callbackUrl.startsWith("/") && !callbackUrl.startsWith("//") ? callbackUrl : fallback;
+    const safeCallback = callbackUrl.startsWith("/") && !callbackUrl.startsWith("//") ? await mpath(callbackUrl) : await mpath(fallback);
     await signIn("credentials", { ...parsed.data, redirectTo: safeCallback });
     return { ok: true };
   } catch (e) {
@@ -89,7 +90,7 @@ export async function forgotPasswordAction(_: FormState, formData: FormData): Pr
   if (user && !user.disabledAt) {
     const { token, tokenHash } = createToken();
     await db.passwordResetToken.create({ data: { userId: user.id, tokenHash, expires: new Date(Date.now() + RESET_TTL_MS) } });
-    devLink = `${siteConfig.url}/reset-password?token=${token}`;
+    devLink = `${siteConfig.url}${await mpath("/reset-password")}?token=${token}`;
     await integrations.email.send({ to: user.email, subject: "Reset your LAND IT. password", text: `Reset your password:\n${devLink}\n\nThis link expires in 1 hour. If you didn’t request it, ignore this email.` });
     await audit({ actorId: user.id, action: "auth.password_reset_requested", entityType: "User", entityId: user.id });
   }
@@ -108,9 +109,9 @@ export async function resetPasswordAction(_: FormState, formData: FormData): Pro
     db.passwordResetToken.deleteMany({ where: { userId: record.userId, usedAt: null } }),
   ]);
   await audit({ actorId: record.userId, action: "auth.password_reset", entityType: "User", entityId: record.userId });
-  redirect("/sign-in?reset=1");
+  redirect(await mpath("/sign-in?reset=1"));
 }
 
 export async function signOutAction() {
-  await signOut({ redirectTo: "/" });
+  await signOut({ redirectTo: await mpath("/") });
 }

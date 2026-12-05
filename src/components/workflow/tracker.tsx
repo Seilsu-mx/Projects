@@ -4,7 +4,7 @@ import * as React from "react";
 import { Check, ChevronDown, CircleDashed, Clock, FileText, Loader2, Pause, X } from "lucide-react";
 import { ActorTag, ModeTag } from "@/components/workflow/labels";
 import { StageStatusBadge } from "@/components/workflow/status";
-import type { StageStatus } from "@/lib/sample-data";
+import type { StageStatus } from "@/lib/domain/status";
 import type { StepActor, StepMode } from "@/config/markets/types";
 import { cn, formatDate } from "@/lib/utils";
 
