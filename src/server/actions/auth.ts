@@ -66,7 +66,9 @@ export async function signInAction(_: FormState, formData: FormData): Promise<Fo
   const callbackUrl = String(formData.get("callbackUrl") || "");
   try {
     const user = await db.user.findUnique({ where: { email: parsed.data.email }, select: { role: true } });
-    const fallback = user && user.role !== "CUSTOMER" && user.role !== "PROVIDER" ? "/admin" : "/app";
+    const bootstrap = (process.env.SUPER_ADMIN_EMAILS ?? "").split(",").map((e) => e.trim().toLowerCase());
+    const willBeStaff = (user && user.role !== "CUSTOMER" && user.role !== "PROVIDER") || bootstrap.includes(parsed.data.email.toLowerCase());
+    const fallback = willBeStaff ? "/admin" : "/app";
     const safeCallback = callbackUrl.startsWith("/") && !callbackUrl.startsWith("//") ? await mpath(callbackUrl) : await mpath(fallback);
     await signIn("credentials", { ...parsed.data, redirectTo: safeCallback });
     return { ok: true };
